@@ -1,0 +1,53 @@
+// 项目特定的删除按钮样式
+.ant-btn-primary.ant-btn-delete:not(:disabled) {
+  background-color: rgba(247, 68, 57, 0.1);
+  box-shadow: 0 2px 0 rgba(255, 55, 5, 0.06);
+  color: #F74439;
+  border: none;
+}
+
+.ant-btn-primary.ant-btn-delete:disabled {
+  border: none;
+}
+
+.ant-btn-primary.ant-btn-delete:not(:disabled):hover {
+  background-color: rgba(247, 68, 57, 0.08);
+  color: rgba(247, 68, 57, 0.9);
+}
+
+.ant-btn-primary.ant-btn-warning:not(:disabled) {
+  background-color: rgba(255, 170, 66, 1);
+  box-shadow: 0 2px 0 rgba(255, 55, 5, 0.06);
+  // color: #F74439;
+  border: none;
+}
+
+.ant-btn-primary.ant-btn-warning:disabled {
+  border: none;
+}
+
+.ant-btn-primary.ant-btn-warning:not(:disabled):hover {
+  background-color: rgba(255, 170, 66, 0.8);
+  // color: rgba(247, 68, 57, 0.9);
+}
+
+// button 里面自定义的一些icon样式
+.ant-btn {
+  .svg-icon {
+    margin-right: 8px;
+    font-size: 14px;
+    color: #fff;
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    .svg-icon {
+      color: rgba(0, 0, 0, 0.25);
+    }
+  }
+}
+
+// modal下面的按钮间隔设置
+.ant-modal .ant-modal-footer .ant-btn + .ant-btn:not(.ant-dropdown-trigger) {
+  margin-inline-start: 16px !important;
+}

@@ -1,0 +1,114 @@
+.m-side-menu {
+  position: relative;
+  width: 240px;
+  height: 100vh;
+  flex-shrink: 0;
+  flex-grow: 0;
+  transition: all 0.3s;
+
+  .title {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 60px;
+    z-index: 9;
+    background-color: #fff;
+
+    // background-size: 4px 4px;
+    // backdrop-filter: saturate(50%) blur(4px);
+    // -webkit-backdrop-filter: saturate(50%) blur(4px);
+    // background-image: radial-gradient(transparent 1px, #fff 1px);
+
+    &::before {
+      display: inline-block;
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 7px;
+      height: 60px;
+      background-color: #fff;
+      z-index: 8;
+      box-shadow: -5px 0px 0px 0px #fff;
+    }
+
+    img {
+      width: 206px;
+      height: 30px;
+
+      &.logo-mini {
+        width: 30px;
+      }
+    }
+  }
+
+  &.isMenuCollapsed {
+    width: 80px;
+  }
+}
+
+#nuc-menu {
+  height: 100vh;
+  padding-top: 60px;
+  overflow-y: auto;
+
+  li,
+  li > div {
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .ant-menu-item {
+
+    .ant-menu-item-icon {
+      color: #66676F;
+    }
+  }
+
+  .ant-menu-item-selected,
+  .ant-menu-submenu-selected {
+
+    .ant-menu-item-icon {
+      color: var(--color-primary) !important;
+    }
+  }
+
+  .ant-menu-submenu-selected {
+
+    .ant-menu-item-selected {
+      // border-left: 2px solid var(--color-primary);
+      box-shadow: inset 2px 0px 0px 0px var(--color-primary);
+    }
+
+    > ul {
+      z-index: 100;
+    }
+  }
+
+  .ant-menu-submenu-title {
+    // color: #fff;
+
+    &:hover {
+      color: var(--color-primary);
+    }
+  }
+
+}
+
+body[theme="blue"] {
+
+  #nuc-menu {
+
+    .ant-menu-submenu-selected {
+
+      > ul {
+        background: fade(#029EF5, 20) !important;
+      }
+    }
+  }
+}

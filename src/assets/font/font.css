@@ -1,0 +1,15 @@
+@charset "UTF-8";
+
+@font-face {
+  font-family: 'WeiRuanYaHei';
+  src: url('./weiruanyahei.woff');
+  font-weight: normal;
+  font-style: normal;
+}
+
+
+body * {
+  /* font-family: 'WeiRuanYaHei' !important; */
+  /* font-family: "Microsoft YaHei", "微软雅黑", sans-serif !important; */
+  font-family: 'WeiRuanYaHei', sans-serif !important;
+}

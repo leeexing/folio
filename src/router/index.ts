@@ -1,0 +1,194 @@
+import { createRouter, createWebHistory, RouteRecordRaw, RouteLocation } from 'vue-router'
+import { message } from 'ant-design-vue'
+import { useUserStore } from '@/store'
+import Auth from '@/utils/auth'
+import Layout from '@/layout/index.vue'
+import { checkIsMobile } from '@/utils'
+import api from '@/api'
+
+const loginRoute: RouteRecordRaw = {
+  path: '/login',
+  name: 'login',
+  component: () => import('@/views/login/Login.vue')
+}
+
+const redirectRoute: RouteRecordRaw = {
+  path: '/sys',
+  name: 'sys',
+  component: Layout,
+  children: [
+    {
+      path: 'redirect',
+      name: 'redirect',
+      meta: {
+        title: '重定向',
+        noPermission: true,
+        tagHidden: true
+      },
+      component: () => import('@/views/redirect/Redirect.vue')
+    }
+  ]
+}
+
+const notFound: RouteRecordRaw = {
+  path: '/:path(.*)*',
+  name: 'notFound',
+  component: () => import('@/views/not-found/NotFound.vue')
+}
+
+export const appRoutes: Array<RouteRecordRaw> = [
+  {
+    path: '/',
+    name: 'index',
+    redirect: to => {
+      const isMobile = checkIsMobile()
+      if (isMobile) {
+        return { name: 'apps' }
+      } else {
+        return { name: 'home' }
+      }
+    },
+    component: Layout,
+    children: [
+      {
+        path: 'home',
+        name: 'home',
+        meta: {
+          title: '首页',
+        },
+        component: () => import('@/views/home/Home.vue'),
+      },
+      {
+        path: 'drag',
+        name: 'drag',
+        meta: {
+          title: '拖动',
+          noPadding: true,
+        },
+        component: () => import('@/views/bigScreen/Drag.vue'),
+      },
+      {
+        path: 'scroll',
+        name: 'scroll',
+        meta: {
+          title: '滚动条',
+          noPadding: true,
+        },
+        component: () => import('@/views/scroll/ScrollBar.vue'),
+      },
+      {
+        path: 'print',
+        name: 'print',
+        meta: {
+          title: '打印',
+        },
+        component: () => import('@/views/print/Print.vue'),
+      },
+      {
+        path: 'chat',
+        name: 'chat',
+        meta: {
+          title: '应用对话',
+        },
+        component: () => import('@/views/chat/Chat.vue'),
+      },
+      {
+        path: 'appManage',
+        name: 'appManage',
+        meta: {
+          title: '应用管理',
+        },
+        component: () => import('@/views/apps/AppManage.vue'),
+      },
+      {
+        path: 'userManage',
+        name: 'userManage',
+        meta: {
+          title: '用户管理',
+        },
+        component: () => import('@/views/user/UserManage.vue'),
+      },
+    ]
+  },
+  {
+    path: '/app',
+    name: 'app',
+    redirect: { name: 'apps' },
+    children: [
+      {
+        path: '',
+        name: 'apps',
+        meta: {
+          title: '应用管理',
+        },
+        component: () => import('@/views/chat/Home.vue'),
+      },
+      {
+        path: 'chat',
+        name: 'appChat',
+        meta: {
+          title: '应用对话',
+        },
+        component: () => import('@/views/chat/Chat.vue'),
+      },
+
+    ]
+  },
+]
+
+const routes: Array<RouteRecordRaw> = [
+  loginRoute,
+  redirectRoute,
+  ...appRoutes,
+  notFound
+]
+
+const router = createRouter({
+  routes,
+  strict: true,
+  history: createWebHistory('/'),
+  // history: process.env.NODE_ENV === 'development' ? createWebHistory('/') : createWebHistory('/pages/wx/'),
+  scrollBehavior: () => ({ left: 0, top: 0 })
+})
+
+const whiteList = ['login', 'notFound']
+
+router.beforeEach(async (to: RouteLocation, from: RouteLocation, next) => {
+  const userStore = useUserStore()
+  const token = Auth.getToken()
+  next()
+  return
+  if (token) {
+    next()
+    // if (to.name === 'login') {
+    //   next()
+    // } else {
+    //   if (userStore.permissions.length > 0) {
+    //     if (userStore.canNextTo(to)) {
+    //       next()
+    //     } else {
+    //       if (whiteList.some(it => it === to.name)) {
+    //         next()
+    //       } else {
+    //         // next('/404')
+    //         next() // FIXME: 404页面暂时不处理
+    //       }
+    //     }
+    //   } else {
+    //     next(`/login?redirect=${to.path}`)
+    //   }
+    // }
+  } else {
+    if (whiteList.some(it => it === to.name)) {
+      next()
+    } else {
+      next(`/login?redirect=${to.path}`)
+    }
+  }
+})
+
+router.onError(err => {
+  console.log('route error', err)
+})
+
+export default router

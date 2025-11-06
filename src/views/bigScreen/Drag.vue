@@ -1,0 +1,485 @@
+<template>
+  <simplebar class="m-scroll-wrapper">
+    <div
+      class="m-drag-container"
+      :style="{
+        width: containerWidth + 'px',
+        height: containerHeight + 'px'
+      }"
+    >
+      <div
+        class="dashboard-container"
+        ref="container"
+        style="width: 1840px; height: 970px;"
+        :style="{
+          transform: `scale(${scaleX}, ${scaleY})`,
+          transformOrigin: '0 0'
+        }"
+      >
+        <template v-for="comp in sections" :key="comp.id">
+          <VueDraggableResizable
+            :class="{'can-not-drag': !draggable}"
+            :parent="true"
+            :w="comp.width"
+            :h="comp.height"
+            :minWidth="comp.minWidth"
+            :minHeight="comp.minHeight"
+            :maxWidth="comp.maxWidth"
+            :maxHeight="comp.maxHeight"
+            :x="comp.x"
+            :y="comp.y"
+            :z="comp.z || 'auto'"
+            :resizable="draggable"
+            :draggable="draggable"
+            @drag-stop="(...args) => handleDragStop(...args, comp.id)"
+            @resize-stop="(...args) => handleResizeStop(...args, comp.id)"
+          >
+            <component :is="comp.componentName" :ref="el => setRefMap(el, comp.id)" :id="comp.id" :key="comp.id" />
+            <!-- <div class="chart-content">
+            </div> -->
+          </VueDraggableResizable>
+        </template>
+        <!-- <VueDraggableResizable
+          :class="{'can-not-drag': !draggable}"
+          :w="400"
+          :h="300"
+          :parent="true"
+          :minWidth="300"
+          :minHeight="250"
+          :resizable="draggable"
+          :draggable="draggable"
+          @resize-stop="(...args) => handleResizeStop(...args, 'disk')"
+        >
+          <div class="chart-content">
+            <Disk ref="disk" id="risk" />
+          </div>
+        </VueDraggableResizable>
+
+        <VueDraggableResizable
+          :class="{'can-not-drag': !draggable}"
+          :w="400" :h="300"
+          :parent="true"
+          :minWidth="300"
+          :minHeight="250"
+          :x="550"
+          :y="150"
+          :resizable="draggable"
+          :draggable="draggable"
+          @drag-stop="handleDragStop"
+          @resize-stop="(...args) => handleResizeStop(...args, 'memory')"
+        >
+          <div class="chart-content">
+            <Memory ref="memory" id="memory" />
+          </div>
+        </VueDraggableResizable> -->
+      </div>
+    </div>
+  </simplebar>
+
+  <transition name="fade">
+    <div v-if="showOperationPanel" class="m-dragable-setting">
+      <a-tooltip title="重置" color="rgba(0, 0, 0, 0.6)">
+        <a-button type="primary" :icon="h(ReloadOutlined)" @click="handleReset" class="mr-2">
+          <!-- 重置 -->
+        </a-button>
+      </a-tooltip>
+      <a-tooltip :title="draggable ? '锁定组件' : '解锁组件'" color="rgba(0, 0, 0, 0.6)">
+        <a-button
+          type="primary"
+          class="mr-2"
+          :icon="h(draggable ? LockOutlined : UnlockOutlined)"
+          @click="draggable = !draggable"
+        >
+          <!-- {{ draggable ? '锁定' : '解锁' }}组件 -->
+        </a-button>
+      </a-tooltip>
+      <a-tooltip title="保存" color="rgba(0, 0, 0, 0.6)">
+        <a-button type="primary" :icon="h(SaveOutlined)" @click="saveLayout">
+          <!-- 保存 -->
+        </a-button>
+      </a-tooltip>
+    </div>
+  </transition>
+
+  <a-drawer
+    placement="right"
+    :closable="false"
+    :open="open"
+    @close="onClose"
+    class="m-drag-config-drawer"
+    style="background-color: #eee;"
+  >
+    <template #title>
+      <div style="color: var(--color-primary);">组件模块配置</div>
+    </template>
+    <div class="section-card-container">
+      <template v-for="item in defaultSections" :key="item.id">
+        <div
+          class="section-card"
+          :class="{ active: sections.find(it => it.id === item.id) }"
+          @click="toggleSection(item.id)"
+        >
+          {{ item.name }}
+        </div>
+      </template>
+    </div>
+  </a-drawer>
+</template>
+
+<script>
+  import Memory from './components/Memory.vue'
+  import Disk from './components/Disk.vue'
+  import BaseInfo from './components/BaseInfo.vue'
+  import InboundInfo from './components/InboundInfo.vue'
+  import Companions from './components/Companions.vue'
+  import TagInfo from './components/TagInfo.vue'
+  import Luggage from './components/Luggage.vue'
+  import DutyFreeGoods from './components/DutyFreeGoods.vue'
+  import HealthInspection from './components/HealthInspection.vue'
+  export default {
+    name: 'BigScreenDrag',
+    components: {
+      Disk,
+      Memory,
+      BaseInfo,
+      InboundInfo,
+      Companions,
+      TagInfo,
+      Luggage,
+      DutyFreeGoods,
+      HealthInspection
+    }
+  }
+</script>
+
+<script setup>
+  import { h, ref, onMounted, onUnmounted } from 'vue'
+  import {
+    SaveOutlined,
+    UnlockOutlined,
+    LockOutlined,
+    ReloadOutlined
+  } from '@ant-design/icons-vue'
+  import VueDraggableResizable from 'vue-draggable-resizable'
+  import simplebar from 'simplebar-vue'
+  import { cloneDeep, debounce } from 'lodash'
+
+  const draggable = ref(false)
+  const open = ref(false)
+  const componentRefs = ref({})
+  const setRefMap = (el, id) => {
+    if (el) {
+      componentRefs.value[id] = el
+    }
+  }
+  const scaleX = ref(1)
+  const scaleY = ref(1)
+  const containerWidth = ref(1840)
+  const containerHeight = ref(970)
+
+  const defaultSections = [
+    {
+      id: 'baseInfo',
+      componentName: 'BaseInfo',
+      name: '基础信息',
+      x: 0,
+      y: 0,
+      width: 500,
+      height: 230,
+      minWidth: 400,
+      minHeight: 200,
+        maxWidth: 600,
+        maxHeight: 400,
+    },
+    {
+      id: 'inboundInfo',
+      componentName: 'InboundInfo',
+      name: '出入境记录',
+      x: 0,
+      y: 240,
+      width: 500,
+      height: 230,
+      minWidth: 400,
+      minHeight: 200,
+      maxWidth: 600,
+      maxHeight: 400,
+    },
+    {
+      id: 'companions',
+      componentName: 'Companions',
+      name: '同行人员',
+      x: 0,
+      y: 480,
+      width: 500,
+      height: 230,
+      minWidth: 420,
+      minHeight: 400,
+      maxWidth: 600,
+      maxHeight: 400,
+    },
+    {
+      id: 'dutyFreeGoods',
+      componentName: 'DutyFreeGoods',
+      name: '免税商品',
+      x: 0,
+      y: 550,
+      width: 500,
+      height: 200,
+      minWidth: 400,
+      minHeight: 200,
+      maxWidth: 600,
+      maxHeight: 300,
+    },
+    {
+      id: 'luggage',
+      componentName: 'Luggage',
+      name: '行李信息',
+      x: 350,
+      y: 10,
+      width: 1200,
+      height: 530,
+      minWidth: 400,
+      minHeight: 200,
+      maxWidth: 1300,
+      maxHeight: 600,
+    },
+    {
+      id: 'healthInspection',
+      componentName: 'HealthInspection',
+      name: '卫检处置',
+      x: 500,
+      y: 500,
+      width: 500,
+      height: 200,
+      minWidth: 400,
+      minHeight: 100,
+      maxWidth: 1000,
+      maxHeight: 400,
+    },
+    {
+      id: 'disk',
+      componentName: 'Disk',
+      name: '磁盘信息',
+      x: 550,
+      y: 250,
+      // z: 999,
+      width: 400,
+      height: 300,
+      minWidth: 300,
+      minHeight: 250,
+      maxWidth: 800,
+      maxHeight: 600,
+    },
+    {
+      id: 'memory',
+      componentName: 'Memory',
+      name: '内存信息',
+      x: 1000,
+      y: 50,
+      width: 400,
+      height: 300,
+      minWidth: 300,
+      minHeight: 250,
+      maxWidth: 800,
+      maxHeight: 600,
+    },
+    {
+      id: 'tagInfo',
+      componentName: 'TagInfo',
+      name: '特征标签',
+      x: 1000,
+      y: 370,
+      width: 400,
+      height: 250,
+      minWidth: 300,
+      minHeight: 250,
+      maxWidth: 800,
+      maxHeight: 600,
+    }
+  ]
+  const sections = ref([])
+
+  const handleDragStop = (left, top, compName) => {
+    console.log("Drag stopped:", { left, top })
+    let section = sections.value.find(it => it.id === compName)
+    section.x = left
+    section.y = top
+  }
+  const handleResizeStop = (left, top, width, height, compName) => {
+    console.log("Resize stopped:", { left, top, width, height }, compName)
+    let section = sections.value.find(it => it.id === compName)
+    section.x = left
+    section.y = top
+    section.width = width
+    section.height = height
+    // proxy.$refs['memory'] && proxy.$refs['memory'].resizeChart()
+    componentRefs.value[compName] && componentRefs.value[compName].resizeChart()
+  }
+  const handleReset = () => {
+    sections.value = [...defaultSections]
+    saveLayout()
+  }
+  const saveLayout = () => {
+    console.log("Saved layout:", sections.value)
+    localStorage.setItem('dragSections', JSON.stringify(sections.value))
+  }
+
+  const onClose = () => {
+    open.value = false
+  }
+  const toggleSection = (id) => {
+    const index = sections.value.findIndex(it => it.id === id)
+    if (index !== -1) {
+      sections.value.splice(index, 1)
+    } else {
+      const comp = defaultSections.find(it => it.id === id)
+      if (comp) {
+        sections.value.push(comp)
+      }
+    }
+  }
+
+  const showOperationPanel = ref(false)
+  const handleKeydown = (e) => {
+    if (e.altKey && e.key === 'h') {
+      showOperationPanel.value = !showOperationPanel.value
+      if (!showOperationPanel.value) {
+        draggable.value = false
+      }
+    }
+    if (e.altKey && e.key === 'b') {
+      open.value = !open.value
+    }
+  }
+
+  const adjustDragContainer = () => {
+    // const containerDom = document.querySelector('.dashboard-container')
+    const containerDom = document.querySelector('.main-content main')
+    console.log("🚀 ~ adjustDragContainer ~ containerDom:", containerDom)
+    if (containerDom) {
+      const { width, height } = containerDom.getBoundingClientRect()
+      scaleX.value = width / 1840
+      scaleY.value = scaleX.value
+      containerWidth.value = width
+      containerHeight.value = 970 * scaleX.value
+      // scaleX.value = width / 1920
+      // scaleY.value = height / 1080
+    }
+  }
+
+  const handleAdjustDragContainer = debounce(adjustDragContainer, 300)
+
+  onMounted(() => {
+    const localSections = localStorage.getItem('dragSections')
+    if (localSections) {
+      sections.value = JSON.parse(localSections)
+    } else {
+      sections.value = cloneDeep(defaultSections)
+    }
+    window.addEventListener('keydown', handleKeydown, false)
+
+    adjustDragContainer()
+    window.addEventListener('resize', handleAdjustDragContainer, false)
+  })
+  onUnmounted(() => {
+    window.removeEventListener('keydown', handleKeydown, false)
+    window.removeEventListener('resize', handleAdjustDragContainer, false)
+  })
+</script>
+
+<style lang="less">
+@import "vue-draggable-resizable/style.css";
+
+
+.m-scroll-wrapper {
+  height: 100%;
+  // overflow-y: auto;
+  // overflow-x: hidden;
+}
+
+.dashboard-container {
+
+  .vdr {
+    border-color: var(--color-primary);
+  }
+
+  .handle {
+    background-color: var(--color-primary);
+    border-color: transparent;
+  }
+
+  .can-not-drag {
+    border-color: transparent !important;
+  }
+}
+
+
+.m-dragable-setting {
+  position: fixed;
+  z-index: 1000;
+  width: 500px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  // justify-content: center;
+  justify-content: space-between;
+  padding: 0 50px;
+  background-color: rgba(0, 0, 0, 0.6);
+  bottom: -30px;
+  right: 50%;
+  transform: translateX(50%);
+  border-top-left-radius: 50px;
+  border-top-right-radius: 50px;
+
+
+  .ant-btn {
+    background-color: rgba(0, 0, 0, 0.15);
+  }
+}
+
+.dashboard-container {
+  position: relative; /* 作为子组件的定位参考 */
+  width: 100%;
+  height: 100%;
+  background: #f5f7fa;
+  overflow: hidden;
+}
+
+.chart-content {
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+}
+
+.m-drag-config-drawer {
+  .section {
+
+    &-card-container {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    &-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 60px;
+      background-color: #fff;
+      border: 1px solid #d9d9d9;
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+      cursor: pointer;
+      transition: all 0.3s;
+
+      &:hover,
+      &.active {
+        border-color: var(--color-primary);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        color: var(--color-primary);
+        background: linear-gradient(135deg, #f0f4ff 0%, #d9e4ff 100%);
+      }
+    }
+  }
+}
+</style>

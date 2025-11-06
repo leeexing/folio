@@ -1,0 +1,144 @@
+// 自定义表格样式
+@import '../variable.less';
+
+.nuc-table {
+
+  // .ant-table-empty {
+  //   .ant-table-placeholder .ant-table-cell {
+  //     border: 1px solid rgba(195, 196, 201, 0.8);
+  //     border-bottom: 1px solid rgba(195, 196, 201, 0.8) !important;
+  //   }
+  // }
+
+  .ant-table-fixed-header {
+    .ant-table-header {
+      border-right: 1px solid rgba(195, 196, 201, 0.8);
+
+      .ant-table-cell:last-child {
+        border-right: none;
+      }
+    }
+  }
+
+  .ant-table-thead {
+
+    .ant-table-cell {
+      padding: 7px 6px;
+      font-weight: 400;
+      font-size: 16px;
+      color: var(--color-text-primary);
+      background-color: var(--color-table-header-bg);
+      border-top: 1px solid rgba(195, 196, 201, 0.8);
+      border-bottom: 1px solid rgba(195, 196, 201, 0.8);
+
+      &::before {
+        display: none;
+      }
+
+      &:first-child {
+        border-left: 1px solid rgba(195, 196, 201, 0.8);
+      }
+
+      &:last-child {
+        border-right: 1px solid rgba(195, 196, 201, 0.8);
+      }
+
+    }
+
+    // 序号
+    .ant-table-cell-fix-left {
+      background-color: var(--color-table-header-bg);
+    }
+  }
+
+  .table-striped td {
+    background-color: #f6f7f8;
+  }
+
+  .ant-table-body {
+    height: var(--table-height);
+    border-left: 1px solid #D8DEE5;
+    border-right: 1px solid #D8DEE5;
+    border-bottom: 1px solid #D8DEE5;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+
+    .ant-table-row  {
+      td {
+        &:first-child {
+          border-left: none;
+        }
+        &:last-child {
+          border-right: none;
+        }
+      }
+
+      &:last-child {
+        td {
+          border-bottom: none !important;
+        }
+      }
+    }
+  }
+
+  // 默认数据去掉底部边框颜色
+  .ant-table-placeholder .ant-table-cell {
+    border-bottom: none !important;
+  }
+
+  .ant-table-row {
+
+    td {
+      padding: 10px 6px !important;
+      font-size: 16px;
+
+      &:first-child {
+        border-left: 1px solid #D8DEE5;
+      }
+
+      &:last-child {
+        border-right: 1px solid #D8DEE5;
+      }
+    }
+
+    &:hover td {
+      background-color: #F4F7FC !important;
+    }
+  }
+
+  // 航班到港小标识
+  .bordered {
+    padding: 3px 6px;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+
+    &.green {
+      background-color: #4ad289;
+    }
+    &.red {
+      background-color: #f74439;
+    }
+  }
+
+  &.no-index {
+
+    .ant-table-thead {
+
+      .ant-table-cell {
+        &:first-child {
+          padding-left: 20px !important;
+        }
+      }
+    }
+
+    .ant-table-row {
+
+      td {
+        &:first-child {
+          padding-left: 20px !important;
+        }
+      }
+    }
+  }
+}

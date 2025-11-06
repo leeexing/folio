@@ -1,0 +1,74 @@
+.nuc-modal {
+  margin: 20px auto;
+
+  .ant-modal-content {
+    padding: 40px !important;
+    padding-top: 0 !important;
+  }
+
+  .ant-modal-header {
+    padding: 16px;
+    margin: 0 -40px;
+    border-bottom: 1px solid #D8DEE5;
+
+    .ant-modal-title {
+      color: var(--color-primary);
+      font-size: 20px;
+      font-weight: 400;
+    }
+  }
+
+  .ant-modal-footer {
+    text-align: center;
+    margin-top: 30px;
+  }
+
+  .modal-tab {
+    display: flex;
+    margin-top: 10px;
+
+    > div {
+      padding: 6px 10px;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+    }
+  }
+
+  // 解决浏览器控制台报错问题：Blocked aria-hidden on a <div> element because the element
+  // that just received focus must not be hidden from assistive technology users.
+  // Modal组件渲染后控制台提示报错信息，"aria-hidden" 被使用到了可聚焦元素上
+  div[aria-hidden="true"] {
+    // display: none !important;
+    visibility: hidden !important;
+  }
+}
+
+/* 抽屉 */
+.nuc-drawer {
+
+  .ant-drawer-body {
+    // padding: 40px !important;
+    padding-top: 0 !important;
+  }
+
+  .ant-drawer-header {
+    padding: 16px;
+    border-bottom: 1px solid #D8DEE5;
+
+    .ant-drawer-title {
+      color: var(--color-primary);
+      font-size: 20px;
+      font-weight: 400;
+    }
+
+  }
+
+  .ant-drawer-footer {
+    text-align: center;
+  }
+}
