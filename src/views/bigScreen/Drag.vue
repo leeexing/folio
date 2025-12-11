@@ -1,5 +1,5 @@
 <template>
-  <simplebar class="m-scroll-wrapper">
+  <simplebar class="h-100%">
     <div
       class="m-drag-container"
       :style="{
@@ -10,8 +10,9 @@
       <div
         class="dashboard-container"
         ref="container"
-        style="width: 1840px; height: 970px;"
         :style="{
+          width: `${designWidth}px`,
+          height: `${designHeight}px`,
           transform: `scale(${scaleX}, ${scaleY})`,
           transformOrigin: '0 0'
         }"
@@ -31,47 +32,28 @@
             :z="comp.z || 'auto'"
             :resizable="draggable"
             :draggable="draggable"
+            @activated="onActivated(comp)"
+            @deactivated="onDeactivated"
+            @dragging="handleDragging"
             @drag-stop="(...args) => handleDragStop(...args, comp.id)"
+            @resizing="handleResizing"
             @resize-stop="(...args) => handleResizeStop(...args, comp.id)"
           >
-            <component :is="comp.componentName" :ref="el => setRefMap(el, comp.id)" :id="comp.id" :key="comp.id" />
-            <!-- <div class="chart-content">
-            </div> -->
+            <div
+              v-if="draggable && comp.id === activeComp.id"
+              :class="{'show-in-bottom': activeComp.y < 15, 'w-h-info': true}"
+            >
+              x:{{ activeComp.x }}  y:{{ activeComp.y }}
+              w:{{ activeComp.w }}  h:{{ activeComp.h }}
+            </div>
+            <component
+              :is="comp.componentName"
+              :ref="el => setRefMap(el, comp.id)"
+              :id="comp.id"
+              :key="comp.id"
+            />
           </VueDraggableResizable>
         </template>
-        <!-- <VueDraggableResizable
-          :class="{'can-not-drag': !draggable}"
-          :w="400"
-          :h="300"
-          :parent="true"
-          :minWidth="300"
-          :minHeight="250"
-          :resizable="draggable"
-          :draggable="draggable"
-          @resize-stop="(...args) => handleResizeStop(...args, 'disk')"
-        >
-          <div class="chart-content">
-            <Disk ref="disk" id="risk" />
-          </div>
-        </VueDraggableResizable>
-
-        <VueDraggableResizable
-          :class="{'can-not-drag': !draggable}"
-          :w="400" :h="300"
-          :parent="true"
-          :minWidth="300"
-          :minHeight="250"
-          :x="550"
-          :y="150"
-          :resizable="draggable"
-          :draggable="draggable"
-          @drag-stop="handleDragStop"
-          @resize-stop="(...args) => handleResizeStop(...args, 'memory')"
-        >
-          <div class="chart-content">
-            <Memory ref="memory" id="memory" />
-          </div>
-        </VueDraggableResizable> -->
       </div>
     </div>
   </simplebar>
@@ -98,6 +80,10 @@
           <!-- 保存 -->
         </a-button>
       </a-tooltip>
+      <a-tooltip title="关闭" color="rgba(0, 0, 0, 0.6)">
+        <a-button type="primary" :icon="h(CloseOutlined)" @click="showOperationPanel = false">
+        </a-button>
+      </a-tooltip>
     </div>
   </transition>
 
@@ -120,9 +106,62 @@
           @click="toggleSection(item.id)"
         >
           {{ item.name }}
+          <EditOutlined
+            v-if="sections.find(it => it.id === item.id)"
+            class="ml-2"
+            @click.stop="handleEdit(item)"
+          />
         </div>
       </template>
     </div>
+    <a-divider v-show="formState.id">{{ formState.componentName }}位置配置</a-divider>
+    <a-form v-show="formState.id" :model="formState">
+      <a-flex gap="small">
+        <a-form-item name="x" label="left">
+          <a-input-number
+            v-model:value="formState.x"
+            style="width: 100%;"
+            :min="0"
+            :max="formState.maxX"
+          />
+        </a-form-item>
+        <a-form-item name="y" label="top">
+          <a-input-number
+            v-model:value="formState.y"
+            style="width: 100%;"
+            :min="0"
+            :max="formState.maxY"
+          />
+        </a-form-item>
+      </a-flex>
+      <a-flex gap="small">
+        <a-form-item name="width" label="width">
+          <a-input-number
+            v-model:value="formState.width"
+            style="width: 100%;"
+            :min="formState.minWidth"
+            :max="formState.maxWidth"
+          />
+        </a-form-item>
+        <a-form-item name="height" label="height">
+          <a-input-number
+            v-model:value="formState.height"
+            style="width: 100%;"
+            :min="formState.minHeight"
+            :max="formState.maxHeight"
+          />
+        </a-form-item>
+      </a-flex>
+    </a-form>
+    <template #footer>
+      <a-button
+        type="primary"
+        class="float-right"
+        @click="handleSave"
+      >
+        保存
+      </a-button>
+    </template>
   </a-drawer>
 </template>
 
@@ -153,12 +192,14 @@
 </script>
 
 <script setup>
-  import { h, ref, onMounted, onUnmounted } from 'vue'
+  import { h, ref, onMounted, onUnmounted, reactive } from 'vue'
   import {
     SaveOutlined,
     UnlockOutlined,
     LockOutlined,
-    ReloadOutlined
+    ReloadOutlined,
+    EditOutlined,
+    CloseOutlined
   } from '@ant-design/icons-vue'
   import VueDraggableResizable from 'vue-draggable-resizable'
   import simplebar from 'simplebar-vue'
@@ -173,7 +214,9 @@
     }
   }
   const scaleX = ref(1)
-  const scaleY = ref(1)
+  const scaleY = ref(1) // 这个比例要和 scaleX 的保持一致,才不会出现纵向拉伸压缩的问题
+  const designWidth = ref(1840) // 也可以是 1920
+  const designHeight = ref(970) // 也可以是 1080
   const containerWidth = ref(1840)
   const containerHeight = ref(970)
 
@@ -188,8 +231,8 @@
       height: 230,
       minWidth: 400,
       minHeight: 200,
-        maxWidth: 600,
-        maxHeight: 400,
+      maxWidth: 600,
+      maxHeight: 400,
     },
     {
       id: 'inboundInfo',
@@ -299,11 +342,86 @@
   ]
   const sections = ref([])
 
+  const activeComp = reactive({
+    id: undefined,
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0
+  })
+  const defaultState = {
+    id: undefined,
+    componentName: undefined,
+    x: 0,
+    y: 0,
+    maxX: 1000,
+    maxY: 800,
+    width: 500,
+    height: 230,
+    minWidth: 400,
+    minHeight: 200,
+    maxWidth: 600,
+    maxHeight: 400,
+  }
+  const formState = ref({ ...defaultState })
+  const handleEdit = (compInfo) => {
+    let section = sections.value.find(it => it.id === compInfo.id)
+    console.log("🚀 ~ handleEdit ~ compInfo:", section)
+    Object.keys(formState.value).forEach(key => {
+      if (section[key]) {
+        formState.value[key] = section[key]
+      }
+    })
+    formState.value.maxX = 1920 - compInfo.minWidth
+    formState.value.maxY = 1080 - compInfo.minHeight
+  }
+  const handleSave = () => {
+    let section = sections.value.find(it => it.id === formState.value.id)
+    if (!section) {
+      open.value = false
+      return
+    }
+    let keys = ['x', 'y', 'width', 'height']
+    keys.forEach(key => {
+      if (formState.value[key]) {
+        section[key] = formState.value[key]
+      }
+    })
+    const compName = section.id
+    console.log("🚀 ~ handleSave ~ compName:", compName)
+    formState.value = {...defaultState}
+    open.value = false
+    setTimeout(() => {
+      componentRefs.value[compName] && componentRefs.value[compName].resizeChart()
+    }, 300)
+    saveLayout()
+  }
+  const onActivated = (comp) => {
+    console.log("🚀 ~ onActivated ~ compId:", comp)
+    activeComp.id = comp.id
+    activeComp.x = comp.x
+    activeComp.y = comp.y
+    activeComp.w = comp.width
+    activeComp.h = comp.height
+  }
+  const onDeactivated = () => {
+    activeComp.id = undefined
+  }
   const handleDragStop = (left, top, compName) => {
     console.log("Drag stopped:", { left, top })
     let section = sections.value.find(it => it.id === compName)
     section.x = left
     section.y = top
+  }
+  const handleDragging = (left, top, width, height) => {
+    activeComp.x = left
+    activeComp.y = top
+  }
+  const handleResizing = (left, top, width, height) => {
+    activeComp.x = left
+    activeComp.y = top
+    activeComp.w = width
+    activeComp.h = height
   }
   const handleResizeStop = (left, top, width, height, compName) => {
     console.log("Resize stopped:", { left, top, width, height }, compName)
@@ -357,13 +475,11 @@
     const containerDom = document.querySelector('.main-content main')
     console.log("🚀 ~ adjustDragContainer ~ containerDom:", containerDom)
     if (containerDom) {
-      const { width, height } = containerDom.getBoundingClientRect()
-      scaleX.value = width / 1840
+      const { width } = containerDom.getBoundingClientRect()
+      scaleX.value = width / designWidth.value
       scaleY.value = scaleX.value
       containerWidth.value = width
-      containerHeight.value = 970 * scaleX.value
-      // scaleX.value = width / 1920
-      // scaleY.value = height / 1080
+      containerHeight.value = designHeight.value * scaleX.value
     }
   }
 
@@ -390,17 +506,28 @@
 <style lang="less">
 @import "vue-draggable-resizable/style.css";
 
-
-.m-scroll-wrapper {
-  height: 100%;
-  // overflow-y: auto;
-  // overflow-x: hidden;
-}
-
 .dashboard-container {
+  position: relative; /* 作为子组件的定位参考 */
+  width: 100%;
+  height: 100%;
+  background: #f5f7fa;
+  overflow: hidden;
 
   .vdr {
     border-color: var(--color-primary);
+
+    .w-h-info {
+      position: absolute;
+      top: -15px;
+      left: 5px;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+
+      &.show-in-bottom {
+        top: auto;
+        bottom: -15px;
+      }
+    }
   }
 
   .handle {
@@ -435,14 +562,6 @@
   .ant-btn {
     background-color: rgba(0, 0, 0, 0.15);
   }
-}
-
-.dashboard-container {
-  position: relative; /* 作为子组件的定位参考 */
-  width: 100%;
-  height: 100%;
-  background: #f5f7fa;
-  overflow: hidden;
 }
 
 .chart-content {

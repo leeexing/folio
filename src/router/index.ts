@@ -74,7 +74,35 @@ export const appRoutes: Array<RouteRecordRaw> = [
           title: '滚动条',
           noPadding: true,
         },
-        component: () => import('@/views/scroll/ScrollBar.vue'),
+        // component: () => import('@/views/scroll/ScrollBar.vue'),
+        // component: () => import('@/views/scroll/ScrollSeamless.vue'),
+        component: () => import('@/views/scroll/Observer.vue'),
+      },
+      {
+        path: 'table',
+        name: 'table',
+        meta: {
+          title: '表格',
+          noPadding: true,
+        },
+        component: () => import('@/views/table/TableVxe.vue'),
+      },
+      {
+        path: 'dynamic',
+        name: 'dynamic',
+        meta: {
+          title: '动态组件',
+          noPadding: true,
+        },
+        component: () => import('@/views/dynamic-component/Dynamic.vue'),
+      },
+      {
+        path: 'print',
+        name: 'print',
+        meta: {
+          title: '打印',
+        },
+        component: () => import('@/views/print/Print.vue'),
       },
       {
         path: 'print',
@@ -134,13 +162,37 @@ export const appRoutes: Array<RouteRecordRaw> = [
 
     ]
   },
+  {
+    path: '/plugin',
+    name: 'plugin',
+    component: Layout,
+    children: [
+      {
+        path: 'imageView',
+        name: 'imageView',
+        meta: {
+          title: '图片预览',
+        },
+        component: () => import('@/views/plugins/ImageView.vue'),
+      },
+      {
+        path: 'j3d',
+        name: 'j3d',
+        meta: {
+          title: 'J3D三维',
+        },
+        component: () => import('@/views/plugins/J3D.vue'),
+      },
+
+    ]
+  },
 ]
 
 const routes: Array<RouteRecordRaw> = [
   loginRoute,
   redirectRoute,
   ...appRoutes,
-  notFound
+  // notFound
 ]
 
 const router = createRouter({
