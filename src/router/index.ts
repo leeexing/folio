@@ -183,6 +183,14 @@ export const appRoutes: Array<RouteRecordRaw> = [
         },
         component: () => import('@/views/plugins/J3D.vue'),
       },
+      {
+        path: 'rokid',
+        name: 'rokid',
+        meta: {
+          title: 'AI 眼镜',
+        },
+        component: () => import('@/views/plugins/Rokid.vue'),
+      },
 
     ]
   },

@@ -3,6 +3,11 @@
     <h1>图片预览</h1>
     <a-button type="primary" @click="print">预览</a-button>
     <!-- <Map status="alarm" /> -->
+
+    <div class="pass-card">
+      <div class="box-left"></div>
+      <div class="box-right"></div>
+    </div>
   </div>
 </template>
 
@@ -28,6 +33,28 @@
 </script>
 
 <style scoped lang='less'>
-.m-print {
+.m-image-view {
+  .pass-card {
+    position: relative;
+    width: 300px;
+    height: 400px;
+
+    .box-left {
+      position: absolute;
+      width: 100%;
+      height: 360px;
+      top: 20px;
+      background-color: #f90;
+      border-radius: 10px;
+    }
+    .box-right {
+      position: absolute;
+      width: 260px;
+      height: 100%;
+      left: 20px;
+      background-color: #09f;
+      border-radius: 10px;
+    }
+  }
 }
 </style>

@@ -9,7 +9,7 @@
 
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
-
+  import { Modal } from 'ant-design-vue'
 
   const sendMessage = () => {
     const iframe = document.querySelector('.nuc-iframe') as HTMLIFrameElement
@@ -36,11 +36,32 @@
     }
   }
 
+  const handleMessage = (data: any) => {
+    if (data.type === 'check-alarm') {
+      Modal.confirm({
+        title: '设备详情',
+        content: data.data.name,
+        onOk() {
+          const iframe = document.querySelector('.nuc-iframe') as HTMLIFrameElement
+          if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.postMessage(
+              {
+                type: 'check-close',
+                deviceName: data.data.name
+              },
+              '*'
+            )
+          }
+        }
+      })
+    }
+  }
+
   onMounted(() => {
     //
     window.addEventListener('message', (event) => {
       console.log('Received message from iframe:', event)
-      alert(123)
+      handleMessage(event.data)
     })
   })
 </script>
