@@ -24,8 +24,8 @@ import './styles/index.less'
 // import simplebar from 'simplebar-vue' // 不能全局注册
 import 'simplebar-vue/dist/simplebar.min.css'
 
-// import VxeUIBase from 'vxe-pc-ui'
-// import 'vxe-pc-ui/es/style.css'
+import VxeUIBase from 'vxe-pc-ui'
+import 'vxe-pc-ui/es/style.css'
 
 import VxeUITable from 'vxe-table'
 import 'vxe-table/es/style.css'
@@ -44,6 +44,6 @@ app
   .use(globalCompts)
   .use(directives)
   // .use(VueClipboard)
-  // .use(VxeUIBase)
+  .use(VxeUIBase)
   .use(VxeUITable)
   .mount('#app')

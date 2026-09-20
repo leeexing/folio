@@ -194,6 +194,21 @@ export const appRoutes: Array<RouteRecordRaw> = [
 
     ]
   },
+  {
+    path: '/3d',
+    name: '3d',
+    component: Layout,
+    children: [
+      {
+        path: 'xiangwang',
+        name: 'xiangwang',
+        meta: {
+          title: '3D 模型',
+        },
+        component: () => import('@/views/3d/Xiangwang.vue'),
+      },
+    ]
+  },
 ]
 
 const routes: Array<RouteRecordRaw> = [

@@ -36,6 +36,7 @@
     "qs": "^6.11.2",
     "simplebar-vue": "^2.4.2",
     "swiper": "^12.0.3",
+    "three": "^0.186.0",
     "typed.js": "^2.1.0",
     "v-viewer": "next",
     "viewerjs": "^1.11.7",
@@ -48,6 +49,7 @@
     "vue3-perfect-scrollbar": "^2.0.0",
     "vue3-seamless-scroll": "^3.0.2",
     "vue3-sfc-loader": "^0.9.5",
+    "vxe-pc-ui": "^4.18.14",
     "vxe-table": "^4.17.10",
     "web-print-pdf": "^2.1.3"
   },

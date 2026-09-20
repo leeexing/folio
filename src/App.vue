@@ -3,9 +3,7 @@
     :locale="locale"
     :theme="theme"
   >
-    <!-- <router-view /> -->
-
-    <iframe id="ai-helper" src="http://10.61.104.202:8080/" frameborder="0"></iframe>
+    <router-view />
   </a-config-provider>
 </template>
 

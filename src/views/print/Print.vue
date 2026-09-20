@@ -27,11 +27,6 @@
 
   // 第二种技术方案：使用 LODOP 进行打印
   const printWithLODOP = () => {
-    const LODOP = (window as any).getLodop()
-    LODOP.PRINT_INIT('打印任务名')
-    var LODOP=getLodop(document.getElementById('LODOP_OB'),document.getElementById('LODOP_EM'));
-    LODOP.ADD_PRINT_TEXT(100, 100, 200, 50, 'Hello LODOP!')
-    LODOP.PREVIEW()
   }
 
   onMounted(() => {
