@@ -7,7 +7,22 @@
     <div v-if="activeAlert" class="alert-mask" @click.self="closeAlert">
       <section class="alert-card" role="alertdialog" aria-modal="true" aria-labelledby="alert-title">
         <button class="alert-close" type="button" aria-label="关闭告警" @click="closeAlert">×</button>
-        <AlertImage class="alert-image" />
+        <div class="alert-media">
+          <img v-if="activeAlert.images.length" class="alert-image" :src="activeAlert.images[selectedImageIndex]" alt="告警现场图片" />
+          <AlertImage v-else class="alert-image" />
+          <div v-if="activeAlert.images.length > 1" class="alert-thumbnails">
+            <button
+              v-for="(image, index) in activeAlert.images"
+              :key="`${image}-${index}`"
+              type="button"
+              :class="{ 'is-selected': selectedImageIndex === index }"
+              :aria-label="`查看第${index + 1}张告警图片`"
+              @click="selectedImageIndex = index"
+            >
+              <img :src="image" alt="" />
+            </button>
+          </div>
+        </div>
         <div class="alert-content">
           <p class="alert-badge">实时告警</p>
           <h2 id="alert-title">{{ activeAlert.name }}</h2>
@@ -23,7 +38,11 @@
             </div>
             <div>
               <dt>触发时间</dt>
-              <dd>{{ activeAlert.time }}</dd>
+              <dd>{{ activeAlert.occurredAt }}</dd>
+            </div>
+            <div>
+              <dt>告警位置</dt>
+              <dd>{{ activeAlert.location }}</dd>
             </div>
           </dl>
           <button class="alert-confirm" type="button" @click="closeAlert">我已知悉</button>
@@ -41,11 +60,34 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
 import AlertImage from './components/AlertImage.vue'
 import { loadDevices } from './data.js'
+import useWebsocket from '@/hooks/useWebsocket'
+
+interface Device {
+  id: string
+  name: string
+  floor: string
+  alarmDeviceCode?: string
+}
+
+interface DeviceAlarm {
+  device: Device
+  location: string
+  occurredAt: string
+  images: string[]
+}
 
 const viewerRef = ref<HTMLDivElement>()
 const devices = loadDevices()
-const activeAlert = ref<{ id: string; name: string; floor: string; time: string } | null>(null)
+const activeAlert = ref<{ id: string; name: string; floor: string; location: string; occurredAt: string; images: string[] } | null>(null)
 const isInspecting = ref(false)
+const selectedImageIndex = ref(0)
+let currentAlarm: DeviceAlarm | undefined
+const pendingAlarms: DeviceAlarm[] = []
+let queueDeviceAlert: ((device: Device, alarm: Omit<DeviceAlarm, 'device'>) => void) | undefined
+let activateDeviceAlarm: ((device: Device) => void) | undefined
+let restoreDeviceAlarm: ((device: Device) => void) | undefined
+let focusAlarmDevice: ((device: Device) => void) | undefined
+let alarmWebsocket: ReturnType<typeof useWebsocket> | undefined
 
 let renderer: THREE.WebGLRenderer | undefined
 let labelRenderer: CSS2DRenderer | undefined
@@ -65,20 +107,41 @@ const showOverview = () => {
   resetOverview?.()
 }
 const toggleInspection = () => inspectionToggle?.()
-const closeAlert = () => {
-  activeAlert.value = null
-}
-const openDeviceAlert = (device: { id: string; name: string; floor: string }) => {
+const displayAlarm = (alarm: DeviceAlarm) => {
+  selectedImageIndex.value = 0
   activeAlert.value = {
-    id: device.id,
-    name: device.name,
-    floor: device.floor === 'hall' ? '站厅层（B1）' : '站台层（B2）',
-    time: new Intl.DateTimeFormat('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    }).format(new Date())
+    id: alarm.device.id,
+    name: alarm.device.name,
+    floor: alarm.device.floor === 'hall' ? '站厅层（B1）' : '站台层（B2）',
+    location: alarm.location,
+    occurredAt: new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(alarm.occurredAt)),
+    images: alarm.images
+  }
+}
+const closeAlert = () => {
+  if (currentAlarm) restoreDeviceAlarm?.(currentAlarm.device)
+  currentAlarm = undefined
+  activeAlert.value = null
+  const nextAlarm = pendingAlarms.shift()
+  if (!nextAlarm) return
+  currentAlarm = nextAlarm
+  stopInspection?.()
+  focusAlarmDevice?.(nextAlarm.device)
+  displayAlarm(nextAlarm)
+}
+const receiveAlarmMessage = (message: string) => {
+  try {
+    const payload = JSON.parse(message)
+    if (payload?.type !== 'alarm') return
+    if (typeof payload.deviceCode !== 'string' || !payload.deviceCode.trim() || typeof payload.location !== 'string' || !payload.location.trim() || typeof payload.occurredAt !== 'string' || !Number.isFinite(Date.parse(payload.occurredAt)) || !Array.isArray(payload.images) || !payload.images.every((image: unknown) => typeof image === 'string' && image.trim().length > 0)) return
+    const device = devices.find((item) => item.alarmDeviceCode === payload.deviceCode)
+    if (!device) {
+      if (import.meta.env.DEV) console.warn('未匹配的告警设备编码：', payload.deviceCode)
+      return
+    }
+    queueDeviceAlert?.(device, { location: payload.location, occurredAt: payload.occurredAt, images: payload.images })
+  } catch {
+    if (import.meta.env.DEV) console.warn('忽略格式错误的告警消息')
   }
 }
 
@@ -105,6 +168,12 @@ const resizeRenderer = (camera: THREE.PerspectiveCamera) => {
 }
 
 onMounted(() => {
+  const alarmWsUrl = 'ws://localhost:8080'
+  console.log("🚀 ~ alarmWsUrl:", alarmWsUrl)
+  if (alarmWsUrl) {
+    alarmWebsocket = useWebsocket(alarmWsUrl, receiveAlarmMessage)
+    alarmWebsocket.connect()
+  }
   const container = viewerRef.value
   if (!container) return
 
@@ -215,6 +284,7 @@ onMounted(() => {
     emissiveIntensity: number
   }>>()
   const alarmDevices = new Set<THREE.Group>()
+  const deviceMarkers = new Map<string, THREE.Group>()
   const triggerDeviceAlarm = (marker: THREE.Group) => {
     const originalMaterials = deviceMaterials.get(marker)
     if (!originalMaterials) return
@@ -241,6 +311,39 @@ onMounted(() => {
     const labelElement = marker.userData.labelElement as HTMLDivElement | undefined
     labelElement?.setAttribute('data-alarm', 'false')
   }
+  activateDeviceAlarm = (device) => {
+    const marker = deviceMarkers.get(device.id)
+    if (marker) triggerDeviceAlarm(marker)
+  }
+  restoreDeviceAlarm = (device) => {
+    const marker = deviceMarkers.get(device.id)
+    if (marker) restoreDeviceColor(marker)
+  }
+  focusAlarmDevice = (device) => {
+    const marker = deviceMarkers.get(device.id)
+    if (marker) focusDevice(marker)
+  }
+  queueDeviceAlert = (device, alarm) => {
+    const existing = currentAlarm?.device.id === device.id
+      ? currentAlarm
+      : pendingAlarms.find((item) => item.device.id === device.id)
+    if (existing) {
+      Object.assign(existing, alarm)
+      if (existing === currentAlarm) displayAlarm(existing)
+      return
+    }
+
+    const nextAlarm = { device, ...alarm }
+    activateDeviceAlarm?.(device)
+    if (!currentAlarm) {
+      currentAlarm = nextAlarm
+      stopTour()
+      focusAlarmDevice?.(device)
+      displayAlarm(nextAlarm)
+    } else {
+      pendingAlarms.push(nextAlarm)
+    }
+  }
   deviceClickHandler = (event) => {
     if (!renderer) return
 
@@ -253,14 +356,17 @@ onMounted(() => {
 
     const marker = raycaster
       .intersectObjects(Array.from(alarmDevices), true)
-      .map(({ object }) => object.parent as THREE.Group)
-      .find((device) => alarmDevices.has(device))
-    const device = marker?.userData.device as { id: string; name: string; floor: string } | undefined
+      .map(({ object }) => {
+        let parent: THREE.Object3D | null = object
+        while (parent && !alarmDevices.has(parent as THREE.Group)) parent = parent.parent
+        return parent as THREE.Group | null
+      })
+      .find((device): device is THREE.Group => Boolean(device && alarmDevices.has(device)))
+    const device = marker?.userData.device as Device | undefined
     if (!marker || !device) return
 
-    stopTour()
-    openDeviceAlert(device)
-    restoreDeviceColor(marker)
+    if (currentAlarm?.device.id === device.id || pendingAlarms.some((alarm) => alarm.device.id === device.id)) return
+    queueDeviceAlert?.(device, { location: device.name, occurredAt: new Date().toISOString(), images: [] })
   }
   renderer.domElement.addEventListener('click', deviceClickHandler)
 
@@ -394,6 +500,7 @@ onMounted(() => {
         deviceMarker.userData.labelElement = labelElement
         deviceMarker.userData.device = device
         deviceMarker.userData.triggerAlarm = () => triggerDeviceAlarm(deviceMarker)
+        deviceMarkers.set(device.id, deviceMarker)
         modelScene.add(deviceMarker)
         const deviceLabel = new CSS2DObject(labelElement)
         deviceLabel.position.copy(deviceMarker.position).add(new THREE.Vector3(0, 4.6, 0))
@@ -408,11 +515,13 @@ onMounted(() => {
           emissiveIntensity: material.emissiveIntensity
         })))
         labelElement.addEventListener('click', () => {
-          stopTour()
-          triggerDeviceAlarm(deviceMarker)
-          focusDevice(deviceMarker)
+          if (currentAlarm?.device.id === device.id || pendingAlarms.some((alarm) => alarm.device.id === device.id)) return
+          queueDeviceAlert?.(device, { location: device.name, occurredAt: new Date().toISOString(), images: [] })
         })
+        if (pendingAlarms.some((alarm) => alarm.device.id === device.id) || currentAlarm?.device.id === device.id) triggerDeviceAlarm(deviceMarker)
       })
+      const activeMarker = currentAlarm ? deviceMarkers.get(currentAlarm.device.id) : undefined
+      if (activeMarker) focusDevice(activeMarker)
 
       animationMixer = new THREE.AnimationMixer(model)
       animations.forEach((animation) => animationMixer?.clipAction(animation).play())
@@ -497,6 +606,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  alarmWebsocket?.disConnect()
   if (animationFrameId !== undefined) cancelAnimationFrame(animationFrameId)
   resizeObserver?.disconnect()
   stopInspection?.()
@@ -517,6 +627,10 @@ onBeforeUnmount(() => {
   resetOverview = undefined
   inspectionToggle = undefined
   stopInspection = undefined
+  activateDeviceAlarm = undefined
+  restoreDeviceAlarm = undefined
+  focusAlarmDevice = undefined
+  queueDeviceAlert = undefined
   isInspecting.value = false
 })
 </script>
@@ -597,6 +711,41 @@ onBeforeUnmount(() => {
       height: 100%;
       min-height: 260px;
       object-fit: cover;
+    }
+
+    .alert-media {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      min-height: 260px;
+    }
+
+    .alert-thumbnails {
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      overflow-x: auto;
+      background: #071322;
+
+      button {
+        flex: 0 0 56px;
+        height: 42px;
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        background: transparent;
+        cursor: pointer;
+
+        &.is-selected {
+          border-color: @alert-color;
+        }
+      }
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
     }
 
     .alert-content {
