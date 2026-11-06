@@ -4,9 +4,48 @@
     <button class="tour-button" :class="{ 'is-inspecting': isInspecting }" type="button" @click.stop="toggleInspection">
       {{ isInspecting ? '结束巡视' : '开始巡视' }}
     </button>
+    <button class="train-button" type="button" :aria-pressed="!isTrainPlaying" @click.stop="isTrainPlaying = !isTrainPlaying">
+      {{ isTrainPlaying ? '暂停列车' : '播放列车' }}
+    </button>
+    <button class="monitor-button" type="button" :aria-expanded="isMonitorOpen" :disabled="!regionsReady" @click.stop="toggleCameraMonitor">摄像机监控</button>
+    <nav class="region-panel" aria-label="楼层与区域切换">
+      <span class="region-title">楼层与区域</span>
+      <button
+        v-for="region in regionOptions"
+        :key="region.value"
+        type="button"
+        :aria-pressed="selectedRegion === region.value"
+        :disabled="!regionsReady"
+        @click.stop="selectRegion(region.value)"
+      >
+        {{ region.label }}
+      </button>
+    </nav>
+    <AlarmPanel :records="alarmRecords" @view="viewAlarm" @confirm="confirmAlarm" />
+    <CameraMonitor
+      v-if="isMonitorOpen && selectedCamera"
+      :devices="devices"
+      :selected-id="selectedCamera.id"
+      :video-url="selectedVideoSource.url"
+      :video-type="selectedVideoSource.type"
+      :coverage="selectedCoverage"
+      :coverage-visible="showCameraCoverage"
+      @select="inspectCamera"
+      @locate="inspectCamera(selectedCamera.id)"
+      @source-change="updateCameraVideoSource"
+      @coverage-change="updateCameraCoverage"
+      @coverage-toggle="showCameraCoverage = $event"
+      @close="isMonitorOpen = false"
+    />
     <div v-if="activeAlert" class="alert-mask" @click.self="closeAlert">
       <section class="alert-card" role="alertdialog" aria-modal="true" aria-labelledby="alert-title">
-        <button class="alert-close" type="button" aria-label="关闭告警" @click="closeAlert">×</button>
+        <button
+          class="alert-close"
+          type="button"
+          :aria-label="activeAlert.status === 'confirmed' ? '关闭已确认记录' : '确认并关闭告警'"
+          :title="activeAlert.status === 'confirmed' ? '关闭已确认记录' : '确认并关闭告警'"
+          @click="closeAlert"
+        >×</button>
         <div class="alert-media">
           <img v-if="activeAlert.images.length" class="alert-image" :src="activeAlert.images[selectedImageIndex]" alt="告警现场图片" />
           <AlertImage v-else class="alert-image" />
@@ -24,7 +63,7 @@
           </div>
         </div>
         <div class="alert-content">
-          <p class="alert-badge">实时告警</p>
+          <p class="alert-badge">{{ activeAlert.status === 'confirmed' ? '已确认记录' : '实时告警' }} · {{ activeAlert.level }}</p>
           <h2 id="alert-title">{{ activeAlert.name }}</h2>
           <p class="alert-description">摄像机检测到异常状态，请尽快核查现场情况与设备连接。</p>
           <dl class="alert-details">
@@ -44,8 +83,24 @@
               <dt>告警位置</dt>
               <dd>{{ activeAlert.location }}</dd>
             </div>
+            <div v-if="activeAlert.confirmedAt">
+              <dt>确认时间</dt>
+              <dd>{{ activeAlert.confirmedAt }}</dd>
+            </div>
+            <div v-if="activeAlert.note">
+              <dt>处理备注</dt>
+              <dd>{{ activeAlert.note }}</dd>
+            </div>
           </dl>
-          <button class="alert-confirm" type="button" @click="closeAlert">我已知悉</button>
+          <label v-if="activeAlert.status !== 'confirmed'" class="alert-note">
+            处理备注（选填）
+            <textarea v-model="dispositionNote" maxlength="200" rows="2" placeholder="填写现场核查情况或处理说明" />
+          </label>
+          <div class="alert-actions">
+            <button v-if="activeAlert.status !== 'confirmed'" class="alert-minimize" type="button" @click="hideAlert">收起详情</button>
+            <button class="alert-minimize" type="button" @click="inspectCamera(activeAlert.id)">查看摄像机</button>
+            <button class="alert-confirm" type="button" @click="closeAlert">{{ activeAlert.status === 'confirmed' ? '关闭记录' : '确认处理' }}</button>
+          </div>
         </div>
       </section>
     </div>
@@ -53,36 +108,91 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
 import AlertImage from './components/AlertImage.vue'
+import AlarmPanel from './components/AlarmPanel.vue'
+import CameraMonitor from './components/CameraMonitor.vue'
+import { createCameraCoverage, disposeCameraCoverage, getCameraCoverage, type CameraCoverage, type CameraDevice, type CameraVideoType } from './cameraMonitoring'
+import { alarmLevelLabels, formatAlarmTime, useAlarmQueue, type AlarmLevel, type AlarmRecord, type Device, type DeviceAlarm } from './useAlarmQueue'
 import { loadDevices } from './data.js'
 import useWebsocket from '@/hooks/useWebsocket'
 
-interface Device {
-  id: string
-  name: string
-  floor: string
-  alarmDeviceCode?: string
-}
+type RegionKey = 'all' | 'hall' | 'platform' | 'exit1' | 'exit2' | 'exit3'
 
-interface DeviceAlarm {
-  device: Device
-  location: string
-  occurredAt: string
-  images: string[]
-}
+const regionOptions: Array<{ value: RegionKey; label: string }> = [
+  { value: 'all', label: '全站' },
+  { value: 'hall', label: '站厅层 B1' },
+  { value: 'platform', label: '站台层 B2' },
+  { value: 'exit1', label: 'Ⅰ号出入口' },
+  { value: 'exit2', label: 'Ⅱ号出入口' },
+  { value: 'exit3', label: 'Ⅲ号出入口' }
+]
+const selectedRegion = ref<RegionKey>('all')
+const regionsReady = ref(false)
 
 const viewerRef = ref<HTMLDivElement>()
-const devices = loadDevices()
-const activeAlert = ref<{ id: string; name: string; floor: string; location: string; occurredAt: string; images: string[] } | null>(null)
+const devices = loadDevices() as CameraDevice[]
+const isMonitorOpen = ref(false)
+const showCameraCoverage = ref(true)
+const selectedCameraId = ref(devices[0]?.id ?? '')
+const selectedCamera = computed(() => devices.find((device) => device.id === selectedCameraId.value))
+const cameraVideoSources = ref<Record<string, { url: string; type: CameraVideoType }>>({})
+const cameraCoverageSettings = ref<Record<string, CameraCoverage>>({})
+const selectedVideoSource = computed<{ url: string; type: CameraVideoType }>(() => cameraVideoSources.value[selectedCameraId.value] ?? {
+  url: typeof selectedCamera.value?.videoUrl === 'string' ? selectedCamera.value.videoUrl : '',
+  type: selectedCamera.value?.videoType === 'hls' || selectedCamera.value?.videoType === 'file' ? selectedCamera.value.videoType : 'auto'
+})
+const selectedCoverage = computed(() => cameraCoverageSettings.value[selectedCameraId.value] ?? getCameraCoverage(selectedCamera.value?.coverage))
+let refreshCameraCoverage: (() => void) | undefined
+let clearCameraMonitoring: (() => void) | undefined
+const inspectCamera = (id: string) => {
+  const device = devices.find((item) => item.id === id)
+  if (!device || !regionsReady.value) return
+  stopInspection?.()
+  hideAlert()
+  selectedCameraId.value = id
+  isMonitorOpen.value = true
+  focusAlarmDevice?.(device)
+}
+const toggleCameraMonitor = () => {
+  if (isMonitorOpen.value) isMonitorOpen.value = false
+  else if (selectedCamera.value) inspectCamera(selectedCamera.value.id)
+}
+const updateCameraVideoSource = (source: { url: string; type: CameraVideoType }) => {
+  cameraVideoSources.value[selectedCameraId.value] = source
+}
+const updateCameraCoverage = (coverage: CameraCoverage) => {
+  cameraCoverageSettings.value[selectedCameraId.value] = getCameraCoverage(coverage)
+}
+watch([isMonitorOpen, showCameraCoverage, selectedCameraId, selectedCoverage], () => refreshCameraCoverage?.())
+const alarmQueue = useAlarmQueue()
+const { records: alarmRecords, currentAlarm, pendingAlarms } = alarmQueue
+const detailAlarmId = ref<string | null>(null)
+const dispositionNote = ref('')
+const activeAlert = computed(() => {
+  const alarm = alarmRecords.value.find((record) => record.id === detailAlarmId.value)
+  console.log("🚀 ~ alarm:", alarm)
+  if (!alarm) return null
+  return {
+    id: alarm.device.id,
+    name: alarm.device.name,
+    floor: alarm.device.floor === 'hall' ? '站厅层（B1）' : '站台层（B2）',
+    location: alarm.location,
+    occurredAt: formatAlarmTime(alarm.occurredAt),
+    images: alarm.images,
+    level: alarmLevelLabels[alarm.level],
+    status: alarm.status,
+    confirmedAt: alarm.confirmedAt ? formatAlarmTime(alarm.confirmedAt) : undefined,
+    note: alarm.note
+  }
+})
 const isInspecting = ref(false)
+const isTrainPlaying = ref(true)
 const selectedImageIndex = ref(0)
-let currentAlarm: DeviceAlarm | undefined
-const pendingAlarms: DeviceAlarm[] = []
 let queueDeviceAlert: ((device: Device, alarm: Omit<DeviceAlarm, 'device'>) => void) | undefined
 let activateDeviceAlarm: ((device: Device) => void) | undefined
 let restoreDeviceAlarm: ((device: Device) => void) | undefined
@@ -101,37 +211,58 @@ let deviceClickHandler: ((event: MouseEvent) => void) | undefined
 let resetOverview: (() => void) | undefined
 let inspectionToggle: (() => void) | undefined
 let stopInspection: (() => void) | undefined
+let switchRegion: ((region: RegionKey) => void) | undefined
 
 const showOverview = () => {
-  stopInspection?.()
-  resetOverview?.()
+  selectRegion('all')
 }
+const selectRegion = (region: RegionKey) => switchRegion?.(region)
 const toggleInspection = () => inspectionToggle?.()
-const displayAlarm = (alarm: DeviceAlarm) => {
+const displayAlarm = (alarm: AlarmRecord) => {
   selectedImageIndex.value = 0
-  activeAlert.value = {
-    id: alarm.device.id,
-    name: alarm.device.name,
-    floor: alarm.device.floor === 'hall' ? '站厅层（B1）' : '站台层（B2）',
-    location: alarm.location,
-    occurredAt: new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(alarm.occurredAt)),
-    images: alarm.images
-  }
+  dispositionNote.value = ''
+  detailAlarmId.value = alarm.id
+}
+const activateCurrentAlarm = () => {
+  const alarm = currentAlarm.value
+  if (!alarm) return
+  stopInspection?.()
+  focusAlarmDevice?.(alarm.device)
+  displayAlarm(alarm)
+}
+const hideAlert = () => {
+  detailAlarmId.value = null
+}
+const confirmAlarm = (id: string, note = '') => {
+  const record = alarmRecords.value.find((alarm) => alarm.id === id)
+  if (!record || record.status === 'confirmed') return
+  const previousId = currentAlarm.value?.id
+  restoreDeviceAlarm?.(record.device)
+  alarmQueue.confirm(id, note)
+  if (detailAlarmId.value === id) hideAlert()
+  if (previousId !== currentAlarm.value?.id) activateCurrentAlarm()
 }
 const closeAlert = () => {
-  if (currentAlarm) restoreDeviceAlarm?.(currentAlarm.device)
-  currentAlarm = undefined
-  activeAlert.value = null
-  const nextAlarm = pendingAlarms.shift()
-  if (!nextAlarm) return
-  currentAlarm = nextAlarm
-  stopInspection?.()
-  focusAlarmDevice?.(nextAlarm.device)
-  displayAlarm(nextAlarm)
+  if (!detailAlarmId.value) return
+  if (activeAlert.value?.status === 'confirmed') hideAlert()
+  else confirmAlarm(detailAlarmId.value, dispositionNote.value)
+}
+const viewAlarm = (id: string) => {
+  const record = alarmRecords.value.find((alarm) => alarm.id === id)
+  if (!record) return
+  if (record.status === 'confirmed') {
+    stopInspection?.()
+    focusAlarmDevice?.(record.device)
+    displayAlarm(record)
+  } else {
+    alarmQueue.select(id)
+    activateCurrentAlarm()
+  }
 }
 const receiveAlarmMessage = (message: string) => {
   try {
     const payload = JSON.parse(message)
+    console.log("🚀 ~ receiveAlarmMessage ~ payload:", payload)
     if (payload?.type !== 'alarm') return
     if (typeof payload.deviceCode !== 'string' || !payload.deviceCode.trim() || typeof payload.location !== 'string' || !payload.location.trim() || typeof payload.occurredAt !== 'string' || !Number.isFinite(Date.parse(payload.occurredAt)) || !Array.isArray(payload.images) || !payload.images.every((image: unknown) => typeof image === 'string' && image.trim().length > 0)) return
     const device = devices.find((item) => item.alarmDeviceCode === payload.deviceCode)
@@ -139,7 +270,8 @@ const receiveAlarmMessage = (message: string) => {
       if (import.meta.env.DEV) console.warn('未匹配的告警设备编码：', payload.deviceCode)
       return
     }
-    queueDeviceAlert?.(device, { location: payload.location, occurredAt: payload.occurredAt, images: payload.images })
+    const level: AlarmLevel | undefined = ['critical', 'warning', 'info'].includes(payload.level) ? payload.level : undefined
+    queueDeviceAlert?.(device, { location: payload.location, occurredAt: payload.occurredAt, images: payload.images, level })
   } catch {
     if (import.meta.env.DEV) console.warn('忽略格式错误的告警消息')
   }
@@ -215,19 +347,28 @@ onMounted(() => {
   let cameraPositionTarget: THREE.Vector3 | undefined
   let cameraLookTarget: THREE.Vector3 | undefined
   const inspectionKeyframes: Array<{ position: THREE.Vector3; look: THREE.Vector3; floor: string }> = []
-  const deviceLabels: Array<{ floor: string; label: CSS2DObject }> = []
+  const deviceLabels: Array<{ floor: string; label: CSS2DObject; marker: THREE.Group }> = []
+  let cameraCoverageObject: THREE.Group | undefined
+  let applySceneRegion: ((region: RegionKey) => void) | undefined
   let visibleLabelFloor: string | undefined
   let inspectionSegmentIndex = 0
   let inspectionSegmentElapsed = 0
   const inspectionSegmentDuration = 6
 
-  const setVisibleLabelFloor = (floor?: string) => {
-    if (visibleLabelFloor === floor) return
-
-    visibleLabelFloor = floor
+  const updateDeviceVisibility = () => {
     deviceLabels.forEach((deviceLabel) => {
-      deviceLabel.label.visible = !floor || deviceLabel.floor === floor
+      const inRegion = selectedRegion.value === 'all' || selectedRegion.value === deviceLabel.floor
+      deviceLabel.marker.visible = inRegion
+      deviceLabel.label.visible = inRegion && (!visibleLabelFloor || deviceLabel.floor === visibleLabelFloor)
     })
+    if (cameraCoverageObject) {
+      cameraCoverageObject.visible = isMonitorOpen.value && showCameraCoverage.value && !isInspecting.value
+        && (selectedRegion.value === 'all' || selectedRegion.value === selectedCamera.value?.floor)
+    }
+  }
+  const setVisibleLabelFloor = (floor?: string) => {
+    visibleLabelFloor = floor
+    updateDeviceVisibility()
   }
 
   const stopTour = () => {
@@ -239,6 +380,8 @@ onMounted(() => {
     const firstKeyframe = inspectionKeyframes[0]
     if (!firstKeyframe || !controls) return
 
+    isMonitorOpen.value = false
+    applySceneRegion?.('all')
     cameraPositionTarget = undefined
     cameraLookTarget = undefined
     inspectionSegmentIndex = 0
@@ -259,6 +402,11 @@ onMounted(() => {
   stopInspection = stopTour
 
   const focusDevice = (marker: THREE.Group) => {
+    const device = marker.userData.device as Device
+    selectedCameraId.value = device.id
+    if (selectedRegion.value !== 'all' && selectedRegion.value !== device.floor) {
+      applySceneRegion?.(device.floor === 'hall' ? 'hall' : 'platform')
+    }
     const devicePosition = marker.getWorldPosition(new THREE.Vector3())
     const viewDirection = camera.position.clone().sub(controls?.target ?? new THREE.Vector3())
     if (viewDirection.lengthSq() === 0) viewDirection.set(0, 0.4, 1)
@@ -285,6 +433,23 @@ onMounted(() => {
   }>>()
   const alarmDevices = new Set<THREE.Group>()
   const deviceMarkers = new Map<string, THREE.Group>()
+  clearCameraMonitoring = () => {
+    if (cameraCoverageObject) disposeCameraCoverage(cameraCoverageObject)
+    cameraCoverageObject = undefined
+  }
+  refreshCameraCoverage = () => {
+    clearCameraMonitoring?.()
+    const marker = deviceMarkers.get(selectedCameraId.value)
+    if (!marker || !isMonitorOpen.value || !showCameraCoverage.value) return
+
+    cameraCoverageObject = createCameraCoverage(selectedCoverage.value)
+    marker.updateWorldMatrix(true, false)
+    // 视锥顶点从镜头前端出发，随设备的楼层位移与镜头朝向一起变换。
+    cameraCoverageObject.position.copy(marker.localToWorld(new THREE.Vector3(0, 0.55, 0.52)))
+    cameraCoverageObject.quaternion.copy(marker.getWorldQuaternion(new THREE.Quaternion()))
+    modelScene.add(cameraCoverageObject)
+    updateDeviceVisibility()
+  }
   const triggerDeviceAlarm = (marker: THREE.Group) => {
     const originalMaterials = deviceMaterials.get(marker)
     if (!originalMaterials) return
@@ -324,25 +489,11 @@ onMounted(() => {
     if (marker) focusDevice(marker)
   }
   queueDeviceAlert = (device, alarm) => {
-    const existing = currentAlarm?.device.id === device.id
-      ? currentAlarm
-      : pendingAlarms.find((item) => item.device.id === device.id)
-    if (existing) {
-      Object.assign(existing, alarm)
-      if (existing === currentAlarm) displayAlarm(existing)
-      return
-    }
-
-    const nextAlarm = { device, ...alarm }
+    const previousId = currentAlarm.value?.id
+    const record = alarmQueue.enqueue({ device, ...alarm })
     activateDeviceAlarm?.(device)
-    if (!currentAlarm) {
-      currentAlarm = nextAlarm
-      stopTour()
-      focusAlarmDevice?.(device)
-      displayAlarm(nextAlarm)
-    } else {
-      pendingAlarms.push(nextAlarm)
-    }
+    if (previousId !== currentAlarm.value?.id) activateCurrentAlarm()
+    else if (detailAlarmId.value === record.id) selectedImageIndex.value = 0
   }
   deviceClickHandler = (event) => {
     if (!renderer) return
@@ -354,19 +505,25 @@ onMounted(() => {
     )
     raycaster.setFromCamera(pointer, camera)
 
+    const pickableDevices = new Set(Array.from(deviceMarkers.values()).filter((marker) => marker.visible))
     const marker = raycaster
-      .intersectObjects(Array.from(alarmDevices), true)
+      .intersectObjects(Array.from(pickableDevices), true)
       .map(({ object }) => {
         let parent: THREE.Object3D | null = object
-        while (parent && !alarmDevices.has(parent as THREE.Group)) parent = parent.parent
+        while (parent && !pickableDevices.has(parent as THREE.Group)) parent = parent.parent
         return parent as THREE.Group | null
       })
-      .find((device): device is THREE.Group => Boolean(device && alarmDevices.has(device)))
+      .find((device): device is THREE.Group => Boolean(device && pickableDevices.has(device)))
     const device = marker?.userData.device as Device | undefined
     if (!marker || !device) return
 
-    if (currentAlarm?.device.id === device.id || pendingAlarms.some((alarm) => alarm.device.id === device.id)) return
-    queueDeviceAlert?.(device, { location: device.name, occurredAt: new Date().toISOString(), images: [] })
+    if (!alarmDevices.has(marker)) {
+      inspectCamera(device.id)
+      return
+    }
+    const record = alarmRecords.value.find((alarm) => alarm.device.id === device.id && alarm.status !== 'confirmed')
+    if (record) viewAlarm(record.id)
+    else queueDeviceAlert?.(device, { location: device.name, occurredAt: new Date().toISOString(), images: [] })
   }
   renderer.domElement.addEventListener('click', deviceClickHandler)
 
@@ -505,7 +662,7 @@ onMounted(() => {
         const deviceLabel = new CSS2DObject(labelElement)
         deviceLabel.position.copy(deviceMarker.position).add(new THREE.Vector3(0, 4.6, 0))
         modelScene.add(deviceLabel)
-        deviceLabels.push({ floor: device.floor, label: deviceLabel })
+        deviceLabels.push({ floor: device.floor, label: deviceLabel, marker: deviceMarker })
 
         const materials = [body.material, lens.material]
         deviceMaterials.set(deviceMarker, materials.map((material) => ({
@@ -515,13 +672,13 @@ onMounted(() => {
           emissiveIntensity: material.emissiveIntensity
         })))
         labelElement.addEventListener('click', () => {
-          if (currentAlarm?.device.id === device.id || pendingAlarms.some((alarm) => alarm.device.id === device.id)) return
-          queueDeviceAlert?.(device, { location: device.name, occurredAt: new Date().toISOString(), images: [] })
+          const record = alarmRecords.value.find((alarm) => alarm.device.id === device.id && alarm.status !== 'confirmed')
+          if (record) viewAlarm(record.id)
+          else queueDeviceAlert?.(device, { location: device.name, occurredAt: new Date().toISOString(), images: [] })
         })
-        if (pendingAlarms.some((alarm) => alarm.device.id === device.id) || currentAlarm?.device.id === device.id) triggerDeviceAlarm(deviceMarker)
+        if (pendingAlarms.value.some((alarm) => alarm.device.id === device.id) || currentAlarm.value?.device.id === device.id) triggerDeviceAlarm(deviceMarker)
       })
-      const activeMarker = currentAlarm ? deviceMarkers.get(currentAlarm.device.id) : undefined
-      if (activeMarker) focusDevice(activeMarker)
+      const activeMarker = currentAlarm.value ? deviceMarkers.get(currentAlarm.value.device.id) : undefined
 
       animationMixer = new THREE.AnimationMixer(model)
       animations.forEach((animation) => animationMixer?.clipAction(animation).play())
@@ -553,6 +710,85 @@ onMounted(() => {
         cameraPositionTarget = overviewPosition.clone()
         cameraLookTarget = overviewTarget.clone()
       }
+
+      const exitNames: Record<string, RegionKey> = {
+        'EXIT_I_共用定位_地面标高假定': 'exit1',
+        'EXIT_II_共用定位_地面标高假定': 'exit2',
+        'EXIT_III_共用定位_地面标高假定': 'exit3'
+      }
+      const regionObjects = new Map<RegionKey, THREE.Object3D[]>(
+        regionOptions.map(({ value }) => [value, []])
+      )
+      model.children.forEach((object) => {
+        regionObjects.get('all')?.push(object)
+        const exitRegion = exitNames[object.name]
+        if (exitRegion) {
+          regionObjects.get(exitRegion)?.push(object)
+          regionObjects.get('hall')?.push(object)
+        } else if (object.name.startsWith('B1_')) {
+          regionObjects.get('hall')?.push(object)
+        } else if (object.name.startsWith('B2_') || lowerFloorNodeNames.has(object.name)) {
+          regionObjects.get('platform')?.push(object)
+        }
+      })
+
+      const frameRegion = (region: RegionKey) => {
+        const regionBounds = new THREE.Box3()
+        regionObjects.get(region)?.forEach((object) => {
+          // 列车动画会驶出车站，取景范围以固定建筑与轨道为准。
+          if (!trainControllerNames.includes(object.name)) {
+            regionBounds.union(new THREE.Box3().setFromObject(object))
+          }
+        })
+        if (regionBounds.isEmpty()) return
+
+        const target = regionBounds.getCenter(new THREE.Vector3())
+        const direction = new THREE.Vector3(0.22, 0.52, 1).normalize()
+        const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize()
+        const up = new THREE.Vector3().crossVectors(direction, right).normalize()
+        const tanVertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+        // 为右侧区域面板预留空间，避免取景后的模型端部被覆盖。
+        const horizontalSpace = Math.max(0.4, 1 - 312 / container.clientWidth)
+        const tanHorizontal = tanVertical * camera.aspect * horizontalSpace
+        let distance = controls?.minDistance ?? 8
+        for (const x of [regionBounds.min.x, regionBounds.max.x]) {
+          for (const y of [regionBounds.min.y, regionBounds.max.y]) {
+            for (const z of [regionBounds.min.z, regionBounds.max.z]) {
+              const corner = new THREE.Vector3(x, y, z).sub(target)
+              const depth = corner.dot(direction)
+              distance = Math.max(
+                distance,
+                depth + Math.abs(corner.dot(right)) / tanHorizontal,
+                depth + Math.abs(corner.dot(up)) / tanVertical
+              )
+            }
+          }
+        }
+        cameraLookTarget = target
+        cameraPositionTarget = target.clone().addScaledVector(direction, distance * 1.1)
+      }
+      applySceneRegion = (region) => {
+        selectedRegion.value = region
+        const visibleObjects = new Set(regionObjects.get(region))
+        model.children.forEach((object) => {
+          object.visible = visibleObjects.has(object)
+        })
+        updateDeviceVisibility()
+      }
+      switchRegion = (region) => {
+        stopTour()
+        isMonitorOpen.value = false
+        applySceneRegion?.(region)
+        if (region === 'all') {
+          resetOverview?.()
+        } else {
+          frameRegion(region)
+        }
+      }
+      regionsReady.value = true
+      refreshCameraCoverage?.()
+      // 加载期间到达的告警仍需在初始化完成后显示对应楼层。
+      if (activeMarker) focusDevice(activeMarker)
     },
     undefined,
     (error) => console.error('模型加载失败：', error)
@@ -566,7 +802,7 @@ onMounted(() => {
     animationFrameId = requestAnimationFrame(animate)
     timer?.update()
     const delta = timer?.getDelta() ?? 0
-    animationMixer?.update(delta)
+    if (isTrainPlaying.value) animationMixer?.update(delta)
     if (isInspecting.value && inspectionKeyframes.length > 1 && controls) {
       inspectionSegmentElapsed += delta
       const nextIndex = (inspectionSegmentIndex + 1) % inspectionKeyframes.length
@@ -610,6 +846,9 @@ onBeforeUnmount(() => {
   if (animationFrameId !== undefined) cancelAnimationFrame(animationFrameId)
   resizeObserver?.disconnect()
   stopInspection?.()
+  clearCameraMonitoring?.()
+  clearCameraMonitoring = undefined
+  refreshCameraCoverage = undefined
   controls?.dispose()
   animationMixer?.stopAllAction()
   if (renderer && deviceClickHandler) {
@@ -627,6 +866,8 @@ onBeforeUnmount(() => {
   resetOverview = undefined
   inspectionToggle = undefined
   stopInspection = undefined
+  switchRegion = undefined
+  regionsReady.value = false
   activateDeviceAlarm = undefined
   restoreDeviceAlarm = undefined
   focusAlarmDevice = undefined
@@ -652,7 +893,9 @@ onBeforeUnmount(() => {
     display: block;
   }
 
-  .overview-button {
+  .overview-button,
+  .train-button,
+  .monitor-button {
     position: absolute;
     top: 16px;
     right: 16px;
@@ -663,6 +906,17 @@ onBeforeUnmount(() => {
     background: @label-background;
     color: @text-color;
     cursor: pointer;
+  }
+
+  .train-button {
+    right: 216px;
+  }
+
+  .monitor-button {
+    right: 316px;
+
+    &[aria-expanded='true'] { background: rgb(56 201 255 / 20%); }
+    &:disabled { opacity: 0.5; cursor: wait; }
   }
 
   .tour-button {
@@ -684,6 +938,46 @@ onBeforeUnmount(() => {
     }
   }
 
+  .region-panel {
+    position: absolute;
+    top: 64px;
+    right: 16px;
+    z-index: 2;
+    display: grid;
+    gap: 6px;
+    width: 132px;
+    padding: 12px;
+    border: 1px solid rgb(56 201 255 / 35%);
+    border-radius: 6px;
+    background: @label-background;
+    color: @text-color;
+
+    .region-title {
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    button {
+      padding: 7px 8px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: rgb(56 201 255 / 6%);
+      color: @text-color;
+      cursor: pointer;
+
+      &:hover,
+      &[aria-pressed='true'] {
+        border-color: @accent-color;
+        background: rgb(56 201 255 / 20%);
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+    }
+  }
+
   .alert-mask {
     position: absolute;
     z-index: 10;
@@ -699,7 +993,8 @@ onBeforeUnmount(() => {
       display: grid;
       grid-template-columns: minmax(220px, 0.9fr) minmax(320px, 1.1fr);
       width: min(720px, 100%);
-      overflow: hidden;
+      max-height: 100%;
+      overflow: auto;
       border: 1px solid rgb(255 77 79 / 75%);
       border-radius: 12px;
       background: #0b1b31;
@@ -796,12 +1091,46 @@ onBeforeUnmount(() => {
       dd {
         margin: 0;
         color: #f0f9ff;
+        overflow-wrap: anywhere;
       }
     }
 
+    .alert-note {
+      display: grid;
+      gap: 8px;
+      margin-top: 16px;
+      color: #a9c9e8;
+      font-size: 13px;
+
+      textarea {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid rgb(143 189 229 / 35%);
+        border-radius: 4px;
+        background: #071322;
+        color: @text-color;
+        resize: vertical;
+      }
+    }
+
+    .alert-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .alert-minimize {
+      flex: 1;
+      padding: 9px;
+      border: 1px solid @accent-color;
+      border-radius: 5px;
+      background: transparent;
+      color: @text-color;
+      cursor: pointer;
+    }
+
     .alert-confirm {
-      width: 100%;
-      margin-top: 24px;
+      flex: 1;
       padding: 9px;
       border: 0;
       border-radius: 5px;

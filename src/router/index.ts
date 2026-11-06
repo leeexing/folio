@@ -207,6 +207,14 @@ export const appRoutes: Array<RouteRecordRaw> = [
         },
         component: () => import('@/views/3d/Xiangwang.vue'),
       },
+      {
+        path: 'world',
+        name: 'world',
+        meta: {
+          title: '3D 世界',
+        },
+        component: () => import('@/views/3d/world/World.vue'),
+      },
     ]
   },
 ]

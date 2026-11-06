@@ -30,6 +30,7 @@
       </a-button>
       <a-button
         :type="route.name === 'userManage' ? 'primary' : 'default'"
+        class="mr-30px"
         style="border: none;"
         @click="$router.push({name: 'userManage'})"
       >
@@ -37,6 +38,16 @@
           <UserOutlined />
         </template>
         用户管理
+      </a-button>
+      <a-button
+        :type="route.name === 'world' ? 'primary' : 'default'"
+        style="border: none;"
+        @click="$router.push({name: 'world'})"
+      >
+        <template #icon>
+          <CodeSandboxOutlined />
+        </template>
+        3D 世界
       </a-button>
     </div>
     <div class="userinfo">
@@ -54,6 +65,7 @@
   import {
     LogoutOutlined,
     HomeOutlined,
+    CodeSandboxOutlined,
     UserOutlined
    } from '@ant-design/icons-vue'
   import { storeToRefs } from 'pinia'

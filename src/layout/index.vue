@@ -55,7 +55,7 @@
 
 <style lang="less">
 .m-layout {
-  min-width: 1200px;
+  min-width: 1000px;
   display: flex;
   height: 100vh;
   background: linear-gradient(#e3f0fe, #f6f9ff);

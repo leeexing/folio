@@ -7,15 +7,33 @@ export const CAMERAS = [
   { id: 'CAM-06', alarmDeviceCode: '2C104D61EBFFA674', name: '站台扶梯区', floor: 'platform', position: [-6, 3.6, 3.5], look: [-13, 2, 1] },
   { id: 'CAM-07', alarmDeviceCode: '24C4635AF163151C', name: '下行站台中段', floor: 'platform', position: [29, 3.2, -4.5], look: [42, 1, -5.8] },
   { id: 'CAM-08', alarmDeviceCode: '1958B2DFDA006904', name: '站台东端', floor: 'platform', position: [58, 3.2, 4.5], look: [43, 1, 5.8] }
-];
+].map(camera => ({
+  videoUrl: '',
+  videoType: 'auto',
+  coverage: { horizontalFov: 70, distance: 20, aspect: 16 / 9, estimated: true },
+  ...camera
+}))
+
+const DEVICE_KEY = 'xiangwang-camera-devices'
 
 export function validDevice(c) {
-  const vec = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) <= 1000);
-  return c && c.type === 'camera' && /^CAM-\d{2,6}$/.test(c.id) && typeof c.name === 'string' && c.name.trim().length > 0 && c.name.length <= 40 && ['hall', 'platform'].includes(c.floor) && vec(c.position) && vec(c.look) && c.position.some((v, i) => Math.abs(v - c.look[i]) > .01);
+  const vec = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) <= 1000)
+  return c && c.type === 'camera' && /^CAM-\d{2,6}$/.test(c.id)
+    && typeof c.name === 'string' && c.name.trim().length > 0 && c.name.length <= 40
+    && ['hall', 'platform'].includes(c.floor) && vec(c.position) && vec(c.look)
+    && c.position.some((v, i) => Math.abs(v - c.look[i]) > .01)
+    && (c.videoUrl === undefined || typeof c.videoUrl === 'string')
+    && (c.videoType === undefined || ['auto', 'file', 'hls'].includes(c.videoType))
+    && (c.coverage === undefined || (c.coverage && typeof c.coverage === 'object' && !Array.isArray(c.coverage)))
 }
 
 export function loadDevices() {
-  const alarmCodes = new Map(CAMERAS.map(camera => [camera.id, camera.alarmDeviceCode]));
-  try { const saved = JSON.parse(localStorage.getItem(DEVICE_KEY)); if (Array.isArray(saved) && saved.length <= 200 && saved.every(validDevice) && new Set(saved.map(c => c.id)).size === saved.length) return saved.map(camera => ({ ...camera, alarmDeviceCode: alarmCodes.get(camera.id) })); } catch { }
-  return CAMERAS.map(c => ({ ...structuredClone(c), type: 'camera' }));
+  const defaults = new Map(CAMERAS.map(camera => [camera.id, camera]))
+  try {
+    const saved = JSON.parse(localStorage.getItem(DEVICE_KEY))
+    if (Array.isArray(saved) && saved.length <= 200 && saved.every(validDevice) && new Set(saved.map(c => c.id)).size === saved.length) {
+      return saved.map(camera => ({ ...structuredClone(defaults.get(camera.id) ?? {}), ...camera, alarmDeviceCode: defaults.get(camera.id)?.alarmDeviceCode }))
+    }
+  } catch { /* 缓存不可用时使用内置设备配置。 */ }
+  return CAMERAS.map(c => ({ ...structuredClone(c), type: 'camera' }))
 }

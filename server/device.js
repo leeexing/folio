@@ -16,7 +16,7 @@ const devices = [
 
 const port = Number(process.env.PORT || 8080)
 const host = process.env.HOST || '127.0.0.1'
-const alarmInterval = Number(process.env.ALARM_INTERVAL_MS ?? 15000)
+const alarmInterval = Number(process.env.ALARM_INTERVAL_MS ?? 60000)
 const app = express()
 const server = createServer(app)
 const websocketServer = new WebSocketServer({ server })
@@ -37,7 +37,7 @@ const broadcastAlarm = (alarm) => {
   return recipients
 }
 
-const createAlarm = ({ deviceCode, location, occurredAt, images } = {}) => {
+const createAlarm = ({ deviceCode, location, occurredAt, images, level } = {}) => {
   const device = devices.find((item) => item.deviceCode === deviceCode)
   if (!device) return null
 
@@ -46,7 +46,8 @@ const createAlarm = ({ deviceCode, location, occurredAt, images } = {}) => {
     deviceCode,
     location: location?.trim() || device.location,
     occurredAt: occurredAt || new Date().toISOString(),
-    images: images ?? []
+    images: images ?? [],
+    level
   }
 }
 
@@ -98,7 +99,9 @@ if (Number.isFinite(alarmInterval) && alarmInterval > 0) {
   const interval = setInterval(() => {
     const device = devices[Math.floor(Math.random() * devices.length)]
     const images = imagesArr.slice(0, Math.floor(Math.random() * imagesArr.length))
-    const alarm = createAlarm({ deviceCode: device.deviceCode, images: images })
+    const levels = ['critical', 'warning', 'info']
+    const level = levels[Math.floor(Math.random() * levels.length)]
+    const alarm = createAlarm({ deviceCode: device.deviceCode, images: images, level: level })
     const recipients = broadcastAlarm(alarm)
     console.log(`自动发送告警：${device.name}（客户端 ${recipients} 个）`)
   }, alarmInterval)
