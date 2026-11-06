@@ -32,12 +32,12 @@
         :type="route.name === 'userManage' ? 'primary' : 'default'"
         class="mr-30px"
         style="border: none;"
-        @click="$router.push({name: 'userManage'})"
+        @click="$router.push({name: 'xiangwang'})"
       >
         <template #icon>
           <UserOutlined />
         </template>
-        用户管理
+        香王站
       </a-button>
       <a-button
         :type="route.name === 'world' ? 'primary' : 'default'"

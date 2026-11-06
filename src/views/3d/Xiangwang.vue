@@ -8,6 +8,16 @@
       {{ isTrainPlaying ? '暂停列车' : '播放列车' }}
     </button>
     <button class="monitor-button" type="button" :aria-expanded="isMonitorOpen" :disabled="!regionsReady" @click.stop="toggleCameraMonitor">摄像机监控</button>
+    <button
+      class="soldier-patrol-button"
+      type="button"
+      :disabled="!soldierPatrolState.ready || soldierPatrolState.stage === 'exiting'"
+      :aria-pressed="soldierPatrolState.stage !== 'idle'"
+      :data-stage="soldierPatrolState.stage"
+      @click.stop="toggleSoldierPatrol"
+    >{{ soldierPatrolState.stage === 'idle' ? '开始士兵巡走' : '停止士兵巡走' }}</button>
+    <div class="soldier-patrol-status" role="status">{{ soldierPatrolStatus }}</div>
+    <div v-if="soldierPatrolState.stage !== 'idle'" class="soldier-control-hint">第三人称跟随 · 点击画布后 WASD 接管移动 · Shift 奔跑 · 松键停止 · 鼠标旋转 / 滚轮缩放</div>
     <nav class="region-panel" aria-label="楼层与区域切换">
       <span class="region-title">楼层与区域</span>
       <button
@@ -120,6 +130,7 @@ import { createCameraCoverage, disposeCameraCoverage, getCameraCoverage, type Ca
 import { alarmLevelLabels, formatAlarmTime, useAlarmQueue, type AlarmLevel, type AlarmRecord, type Device, type DeviceAlarm } from './useAlarmQueue'
 import { loadDevices } from './data.js'
 import useWebsocket from '@/hooks/useWebsocket'
+import { StationSoldierPatrol, type SoldierPatrolState } from './stationSoldierPatrol'
 
 type RegionKey = 'all' | 'hall' | 'platform' | 'exit1' | 'exit2' | 'exit3'
 
@@ -133,6 +144,20 @@ const regionOptions: Array<{ value: RegionKey; label: string }> = [
 ]
 const selectedRegion = ref<RegionKey>('all')
 const regionsReady = ref(false)
+const soldierPatrolState = ref<SoldierPatrolState>({ ready: false, stage: 'idle', progress: 0, action: 'Idle', x: 0, z: 0 })
+const soldierPatrolError = ref('')
+const soldierPatrolStatus = computed(() => {
+  if (soldierPatrolError.value) return soldierPatrolError.value
+  if (!soldierPatrolState.value.ready) return '巡检士兵加载中…'
+  if (soldierPatrolState.value.stage === 'manual') {
+    const { action, x, z } = soldierPatrolState.value
+    const actionLabels = { Idle: '待机', Walk: '行走', Run: '奔跑' }
+    return `手动操控 · ${actionLabels[action]} · X ${x} / Z ${z}`
+  }
+  const labels = { idle: '士兵待机 · 5号相机至8号相机往返巡走', entering: '切换第三人称跟随视角…', outbound: '去程：5号 → 8号', turning: '已到达8号相机 · 转身中…', returning: '返程：8号 → 5号', exiting: '巡走结束 · 恢复观察视角…' }
+  const { stage, progress } = soldierPatrolState.value
+  return labels[stage] + (stage === 'outbound' || stage === 'returning' ? ` · ${progress}%` : '')
+})
 
 const viewerRef = ref<HTMLDivElement>()
 const devices = loadDevices() as CameraDevice[]
@@ -212,12 +237,15 @@ let resetOverview: (() => void) | undefined
 let inspectionToggle: (() => void) | undefined
 let stopInspection: (() => void) | undefined
 let switchRegion: ((region: RegionKey) => void) | undefined
+let stationSoldier: StationSoldierPatrol | undefined
+let soldierPatrolToggle: (() => void) | undefined
 
 const showOverview = () => {
   selectRegion('all')
 }
 const selectRegion = (region: RegionKey) => switchRegion?.(region)
 const toggleInspection = () => inspectionToggle?.()
+const toggleSoldierPatrol = () => soldierPatrolToggle?.()
 const displayAlarm = (alarm: AlarmRecord) => {
   selectedImageIndex.value = 0
   dispositionNote.value = ''
@@ -365,6 +393,7 @@ onMounted(() => {
       cameraCoverageObject.visible = isMonitorOpen.value && showCameraCoverage.value && !isInspecting.value
         && (selectedRegion.value === 'all' || selectedRegion.value === selectedCamera.value?.floor)
     }
+    if (stationSoldier) stationSoldier.root.visible = selectedRegion.value === 'all' || selectedRegion.value === 'platform'
   }
   const setVisibleLabelFloor = (floor?: string) => {
     visibleLabelFloor = floor
@@ -372,6 +401,7 @@ onMounted(() => {
   }
 
   const stopTour = () => {
+    stationSoldier?.cancel()
     isInspecting.value = false
     inspectionSegmentElapsed = 0
     setVisibleLabelFloor()
@@ -380,6 +410,7 @@ onMounted(() => {
     const firstKeyframe = inspectionKeyframes[0]
     if (!firstKeyframe || !controls) return
 
+    stationSoldier?.cancel()
     isMonitorOpen.value = false
     applySceneRegion?.('all')
     cameraPositionTarget = undefined
@@ -402,6 +433,7 @@ onMounted(() => {
   stopInspection = stopTour
 
   const focusDevice = (marker: THREE.Group) => {
+    stationSoldier?.cancel()
     const device = marker.userData.device as Device
     selectedCameraId.value = device.id
     if (selectedRegion.value !== 'all' && selectedRegion.value !== device.floor) {
@@ -418,6 +450,8 @@ onMounted(() => {
     cameraLookTarget = devicePosition.clone().add(new THREE.Vector3(0, 0.5, 0))
   }
   controls.addEventListener('start', () => {
+    // 士兵跟随模式中的鼠标操作由巡走控制器处理，不取消跟随。
+    if (stationSoldier && stationSoldier.stage !== 'idle') return
     cameraPositionTarget = undefined
     cameraLookTarget = undefined
     stopTour()
@@ -636,11 +670,14 @@ onMounted(() => {
         lens.position.set(0, 0.55, 0.46)
         deviceMarker.add(lens)
 
+        // 按摄像机实体生成点击包围盒，每侧只额外留 0.05 个单位。
+        const hitBounds = new THREE.Box3().setFromObject(deviceMarker).expandByScalar(0.05)
+        const hitSize = hitBounds.getSize(new THREE.Vector3())
         const hitArea = new THREE.Mesh(
-          new THREE.SphereGeometry(5, 12, 12),
+          new THREE.BoxGeometry(hitSize.x, hitSize.y, hitSize.z),
           new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
         )
-        hitArea.position.y = 0.55
+        hitArea.position.copy(hitBounds.getCenter(new THREE.Vector3()))
         deviceMarker.add(hitArea)
 
         deviceMarker.position.set(x - center.x, y - center.y + deviceFloorOffset, z - center.z)
@@ -787,6 +824,35 @@ onMounted(() => {
       }
       regionsReady.value = true
       refreshCameraCoverage?.()
+      const camera5 = devices.find((device) => device.id === 'CAM-05')
+      const camera8 = devices.find((device) => device.id === 'CAM-08')
+      if (camera5 && camera8 && controls && renderer) {
+        stationSoldier = new StationSoldierPatrol(modelScene, camera, controls, renderer.domElement, (state) => {
+          soldierPatrolState.value = state
+          updateDeviceVisibility()
+        }, (message) => { soldierPatrolError.value = message })
+        const soldierUrl = new URL('../../assets/3d/models/Soldier.glb', import.meta.url).href
+        void stationSoldier.load(soldierUrl, model,
+          getDeviceScenePosition(camera5.position, camera5.floor),
+          getDeviceScenePosition(camera8.position, camera8.floor))
+        soldierPatrolToggle = () => {
+          if (!stationSoldier?.ready) return
+          if (stationSoldier.stage !== 'idle') {
+            stationSoldier.requestStop()
+            return
+          }
+          stopTour()
+          hideAlert()
+          isMonitorOpen.value = false
+          cameraPositionTarget = undefined
+          cameraLookTarget = undefined
+          applySceneRegion?.('platform')
+          setVisibleLabelFloor('platform')
+          stationSoldier.start()
+        }
+      } else {
+        soldierPatrolError.value = '缺少5号或8号摄像机配置，无法启动士兵巡走'
+      }
       // 加载期间到达的告警仍需在初始化完成后显示对应楼层。
       if (activeMarker) focusDevice(activeMarker)
     },
@@ -803,7 +869,8 @@ onMounted(() => {
     timer?.update()
     const delta = timer?.getDelta() ?? 0
     if (isTrainPlaying.value) animationMixer?.update(delta)
-    if (isInspecting.value && inspectionKeyframes.length > 1 && controls) {
+    const soldierOwnsCamera = stationSoldier?.update(delta) ?? false
+    if (!soldierOwnsCamera && isInspecting.value && inspectionKeyframes.length > 1 && controls) {
       inspectionSegmentElapsed += delta
       const nextIndex = (inspectionSegmentIndex + 1) % inspectionKeyframes.length
       const progress = Math.min(inspectionSegmentElapsed / inspectionSegmentDuration, 1)
@@ -822,7 +889,7 @@ onMounted(() => {
         inspectionSegmentIndex = nextIndex
         inspectionSegmentElapsed = 0
       }
-    } else if (cameraPositionTarget && cameraLookTarget && controls) {
+    } else if (!soldierOwnsCamera && cameraPositionTarget && cameraLookTarget && controls) {
       const easing = 1 - Math.exp(-4 * delta)
       camera.position.lerp(cameraPositionTarget, easing)
       controls.target.lerp(cameraLookTarget, easing)
@@ -834,7 +901,7 @@ onMounted(() => {
         cameraLookTarget = undefined
       }
     }
-    controls?.update()
+    if (!soldierOwnsCamera) controls?.update()
     renderer?.render(modelScene, camera)
     labelRenderer?.render(modelScene, camera)
   }
@@ -846,6 +913,9 @@ onBeforeUnmount(() => {
   if (animationFrameId !== undefined) cancelAnimationFrame(animationFrameId)
   resizeObserver?.disconnect()
   stopInspection?.()
+  stationSoldier?.dispose()
+  stationSoldier = undefined
+  soldierPatrolToggle = undefined
   clearCameraMonitoring?.()
   clearCameraMonitoring = undefined
   refreshCameraCoverage = undefined
@@ -895,7 +965,8 @@ onBeforeUnmount(() => {
 
   .overview-button,
   .train-button,
-  .monitor-button {
+  .monitor-button,
+  .soldier-patrol-button {
     position: absolute;
     top: 16px;
     right: 16px;
@@ -917,6 +988,46 @@ onBeforeUnmount(() => {
 
     &[aria-expanded='true'] { background: rgb(56 201 255 / 20%); }
     &:disabled { opacity: 0.5; cursor: wait; }
+  }
+
+  .soldier-patrol-button {
+    right: 430px;
+
+    &[aria-pressed='true'] { border-color: @alert-color; background: rgb(255 77 79 / 18%); }
+    &:disabled { opacity: 0.5; cursor: wait; }
+  }
+
+  .soldier-patrol-status {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    z-index: 2;
+    max-width: calc(100% - 32px);
+    padding: 7px 12px;
+    border: 1px solid rgb(56 201 255 / 35%);
+    border-radius: 4px;
+    background: @label-background;
+    color: @text-color;
+    font-size: 12px;
+    text-align: center;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  .soldier-control-hint {
+    position: absolute;
+    bottom: 58px;
+    left: 50%;
+    z-index: 2;
+    max-width: calc(100% - 32px);
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: @label-background;
+    color: @text-color;
+    font-size: 12px;
+    text-align: center;
+    pointer-events: none;
+    transform: translateX(-50%);
   }
 
   .tour-button {

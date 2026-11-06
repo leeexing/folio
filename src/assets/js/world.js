@@ -40,7 +40,7 @@ class World {
 
     // this.createCube();
     // this.camera.lookAt(this.cube.position)
-
+    this.renderer.setAnimationLoop(this.animate.bind(this));
     window.addEventListener('resize', this.resize.bind(this));
   }
   createScene() {
@@ -156,7 +156,7 @@ class World {
     this.mixer?.update(delta);
     this.controls.update();
     this.render();
-    requestAnimationFrame(this.animate.bind(this));
+    // requestAnimationFrame(this.animate.bind(this));
   }
   loadModel() {
     const modelUrl = new URL('../3d/models/Soldier.glb', import.meta.url).href
@@ -178,7 +178,7 @@ class World {
       })
 
       const skeleton = new THREE.SkeletonHelper(model)
-      skeleton.visible = true;
+      // skeleton.visible = false;
       this.scene.add(skeleton)
 
       const animations = gltf.animations

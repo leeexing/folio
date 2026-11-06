@@ -203,7 +203,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         path: 'xiangwang',
         name: 'xiangwang',
         meta: {
-          title: '3D 模型',
+          title: '香王站',
         },
         component: () => import('@/views/3d/Xiangwang.vue'),
       },
