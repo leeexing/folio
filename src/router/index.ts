@@ -105,14 +105,6 @@ export const appRoutes: Array<RouteRecordRaw> = [
         component: () => import('@/views/print/Print.vue'),
       },
       {
-        path: 'print',
-        name: 'print',
-        meta: {
-          title: '打印',
-        },
-        component: () => import('@/views/print/Print.vue'),
-      },
-      {
         path: 'chat',
         name: 'chat',
         meta: {
