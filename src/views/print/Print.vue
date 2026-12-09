@@ -153,8 +153,7 @@
   import { computed, reactive, ref } from 'vue'
   import { theme, type FormInstance } from 'ant-design-vue'
   import webPrintPdf from 'web-print-pdf'
-  import WaveModal from '@/components/WaveModal.vue'
-  import type { WaveModalInstance } from '@/components/waveModal'
+  import WaveModal, { type WaveModalInstance } from '@/components/WaveModal.vue'
 
   const modalRef = ref<WaveModalInstance>()
   const visible = ref(false)

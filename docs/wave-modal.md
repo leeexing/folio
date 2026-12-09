@@ -15,8 +15,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import WaveModal from '@/components/WaveModal.vue'
-import type { WaveModalInstance } from '@/components/waveModal'
+import WaveModal, { type WaveModalInstance } from '@/components/WaveModal.vue'
 
 const modal = ref<WaveModalInstance>()
 const open = ref(false)

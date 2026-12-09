@@ -1,0 +1,52 @@
+/* 在 Element Plus 基础样式、dark/css-vars.css 和 console-tokens.css 之后导入。
+   按钮等库内固定高度仍按 SKILL.md 在页面作用域设置。 */
+:root,
+html.dark {
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-3: var(--accent);
+  --el-color-primary-light-5: var(--accent);
+  --el-color-primary-light-7: var(--border-glow);
+  --el-color-primary-light-8: var(--accent-soft);
+  --el-color-primary-light-9: var(--accent-soft);
+  --el-color-primary-dark-2: var(--accent);
+  --el-bg-color: var(--bg-panel);
+  --el-bg-color-page: var(--bg-root);
+  --el-bg-color-overlay: var(--bg-panel);
+  --el-text-color-primary: var(--text-main);
+  --el-text-color-regular: var(--text-sub);
+  --el-text-color-secondary: var(--text-dim);
+  --el-text-color-placeholder: var(--text-dim);
+  --el-border-color: var(--border-line-2);
+  --el-border-color-light: var(--border-line);
+  --el-border-color-lighter: var(--border-line);
+  --el-border-color-extra-light: var(--border-line);
+  --el-border-color-dark: var(--border-line-2);
+  --el-fill-color: var(--bg-panel-2);
+  --el-fill-color-light: var(--bg-panel-2);
+  --el-fill-color-lighter: var(--bg-panel);
+  --el-fill-color-blank: var(--bg-panel-2);
+  --el-mask-color: rgba(2, 6, 12, 0.6);
+  --el-component-size: var(--control-height);
+  --el-component-size-small: var(--control-height);
+  --el-font-size-base: var(--font-size-base);
+  --el-font-family: var(--font-ui);
+  --el-border-radius-base: var(--radius-control);
+}
+
+@supports (color: color-mix(in srgb, black, white)) {
+  :root,
+  html.dark {
+    --el-color-primary-light-3: color-mix(in srgb, var(--accent) 68%, var(--bg-panel));
+    --el-color-primary-light-5: color-mix(in srgb, var(--accent) 50%, var(--bg-panel));
+    --el-color-primary-light-7: color-mix(in srgb, var(--accent) 32%, var(--bg-panel));
+    --el-color-primary-light-8: color-mix(in srgb, var(--accent) 22%, var(--bg-panel));
+    --el-color-primary-light-9: color-mix(in srgb, var(--accent) 14%, var(--bg-panel));
+    --el-color-primary-dark-2: color-mix(in srgb, var(--accent) 82%, black);
+  }
+}
+
+.el-button--primary {
+  --el-button-text-color: var(--accent-contrast);
+  --el-button-hover-text-color: var(--accent-contrast);
+  --el-button-active-text-color: var(--accent-contrast);
+}

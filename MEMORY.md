@@ -26,7 +26,7 @@
 
 # 波浪弹窗
 
-- `src/components/WaveModal.vue` 使用原生 dialog 和径向渐变遮罩，动画及共享滚动锁在 `waveModal.ts`。`waveEnabled` 只控制内容波浪，打开/关闭动画独立保留；`actionWave` 只作用于内置确定按钮。
+- `src/components/WaveModal.vue` 集中模板、样式、动画、共享滚动锁及类型定义。普通 `<script lang="ts">` 保存模块级动画函数和跨实例滚动锁，`<script setup>` 处理组件实例状态与生命周期。`WaveModalInstance` / `WaveOptions` 从该 SFC 导入。`waveEnabled` 只控制内容波浪，打开/关闭动画独立保留；`actionWave` 只作用于内置确定按钮。
 - `maskTransparent` 默认 false；开启后同时取消原生 `::backdrop` 的背景色和模糊，让后方内容清晰可见，仍保持模态交互隔离，遮罩关闭行为由 `maskClosable` 独立控制。
 - 用户最终澄清 WaveModal 的完整 UI 动画以 `docs/guanxian.html` 的 `#detailSlot` / DOM `optics()` 为准，包括柔边遮罩、内容复焦和底部状态反扫。“弧光窗体”Canvas 仅参考弧光的亮带观感和流畅度。默认打开/关闭/内容波浪 450/320/415ms。
 - 遮罩、单层弧光和模糊共用同一 rAF 进度，打开缓出 `1-(1-t)^2.25`，关闭 `initial*(1-t*t)`。先准备初始遮罩，从首个渲染帧开始计时，避免挂载开销挤占运动时间；完成或打断清理 filter 的 will-change。调试流畅度需要检查完整帧序列，单个中间帧无法验证节奏与掉帧。
@@ -34,3 +34,7 @@
 - 原生 dialog 位于浏览器顶层，传送到 body 的第三方下拉浮层可能被遮挡，应配置在弹窗内渲染。视觉副本不复制 Canvas/WebGL/视频帧；此类内容可用纯波浪。示例在 `/print`，完整 API 见 `docs/wave-modal.md`，回归测试运行 `node --test tests/wave-modal.spec.mjs`。
 - `/print` 的维护工单表单示例通过 `ConfigProvider.getPopupContainer` 返回触发控件所在的 `dialog`，避免选择器和日期浮层被顶层弹窗挡住。深色表单需设置 `theme.inherit=false` 并明确文字颜色，避免 App 的浅色 `colorText` 覆盖 darkAlgorithm。生成预览/继续编辑/重置通过 `transition()` 演示，草稿保存在父组件中。
 - `GlassModal.vue` 独立复刻 `docs/guanxian.html#detailSlot`，模板、样式和逐帧动画均在该 SFC 内。详情卡相对定位父容器显示，开/关/状态反扫分别为 450/235/415ms。`/dynamic` 的“查看线路详情”使用默认 SeaMeWe-5 示例，也可通过正文和 footer 插槽及 `transition(update)` 接入业务数据。
+
+# 可复用界面规范
+
+- `myskills/business-console-ui/SKILL.md` 提炼 csps-web 的企业业务管理台风格，供不同同事和模型按同一基线开发。技能包自包含主题令牌与可选 Element Plus 映射，默认日间青色、28px 控件、36px 表格行及页面样式隔离。采用该风格的任务可显式引用整个技能目录，用户明确要求和目标项目约束优先。

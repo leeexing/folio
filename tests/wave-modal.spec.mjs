@@ -3,9 +3,15 @@ import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import ts from 'typescript'
+import { parse } from 'vue/compiler-sfc'
+
+const componentPath = new URL('../src/components/WaveModal.vue', import.meta.url)
+const { descriptor, errors } = parse(readFileSync(componentPath, 'utf8'), { filename: 'WaveModal.vue' })
+assert.deepEqual(errors, [])
+assert.ok(descriptor.script, 'WaveModal 的模块脚本未找到')
 
 const source = ts.transpileModule(
-  readFileSync(new URL('../src/components/waveModal.ts', import.meta.url), 'utf8'),
+  descriptor.script.content + '\nexport { createWaveAnimator, lockModalScroll }\n',
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }
 ).outputText
 
