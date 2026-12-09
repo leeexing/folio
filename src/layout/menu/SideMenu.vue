@@ -2,19 +2,8 @@
   <div class="m-side-menu" :class="{isMenuCollapsed}">
     <!-- 头部logo -->
     <div class="title">
-      <transition name="list" mode="out-in">
-        <img
-          v-if="!isMenuCollapsed"
-          src="../../assets/images/logo.png"
-          alt="logo"
-        />
-        <img
-          v-else
-          class="logo-mini mr-2"
-          src="../../assets/images/logo_mini.png"
-          alt="mini logo"
-        />
-      </transition>
+      <SvgIcon name="logo" size="36" :title="APP_TITLE" />
+      <strong v-if="!isMenuCollapsed" class="ml-2">{{ APP_TITLE }}</strong>
     </div>
     <!-- 菜单列表 -->
     <a-menu
@@ -68,6 +57,7 @@
 </template>
 
 <script setup lang="ts">
+  import { APP_TITLE } from '@/config/app'
   import { ref, watch, onMounted } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { storeToRefs } from 'pinia'

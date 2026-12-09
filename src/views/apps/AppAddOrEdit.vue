@@ -4,7 +4,7 @@
       <LeftOutlined @click="$router.push({ name: 'apps' })" />
       <span class="title">
         <SvgIcon name="logo" size="28" class="mr-1" />
-        无锡海关-{{ appId ? '编辑' : '新增' }}应用
+        {{ APP_TITLE }} · {{ appId ? '编辑' : '新增' }}应用
       </span>
       <span></span>
     </nav>
@@ -92,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+  import { APP_TITLE } from '@/config/app'
   import { ref, onMounted } from 'vue'
   import {
     LeftOutlined,

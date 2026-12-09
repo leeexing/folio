@@ -1,24 +1,22 @@
 <template>
   <div class="m-layout">
-    <!-- <SideMenu /> -->
-    <!-- <SideMenuL /> -->
+    <SideMenuLocal v-if="!mobile" :collapsed="appStore.isMenuCollapsed" />
+    <a-drawer
+      v-else placement="left" title="主导航" :header-style="{ display: 'none' }"
+      :width="252" :body-style="{ padding: 0 }" :open="drawerOpen" @close="drawerOpen = false"
+    >
+      <SideMenuLocal drawer @close="drawerOpen = false" />
+    </a-drawer>
     <div class="main">
-      <AppHeader />
+      <AppHeader :expanded="mobile ? drawerOpen : !appStore.isMenuCollapsed" @toggle="toggleMenu" />
       <div class="main-content">
         <router-view v-if="route.meta.independence" />
-        <main
-          v-else
-          :class="{
-            'is-chat': route.name === 'chat',
-            'no-padding': route.meta.noPadding,
-          }"
-        >
+        <main v-else :class="{ 'is-chat': route.name === 'chat', 'no-padding': route.meta.noPadding }">
           <router-view v-slot="{ Component }">
-            <keep-alive :include="visitedRoutes.map((item: any) => item.name)">
-              <component :is="Component"></component>
+            <keep-alive :include="visitedRoutes.map((item: IRoute) => item.name)">
+              <component :is="Component" />
             </keep-alive>
           </router-view>
-          <!-- <router-view /> -->
         </main>
       </div>
     </div>
@@ -26,71 +24,51 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted } from 'vue'
+  import { ref, watch } from 'vue'
+  import { useMediaQuery } from '@vueuse/core'
   import { useRoute } from 'vue-router'
   import { storeToRefs } from 'pinia'
-  import { useTabsStore } from '@/store'
-  import SideMenuL from './menu/SideMenuLocal.vue'
-  import SideMenu from './menu/SideMenu.vue'
+  import { useAppStore, useTabsStore } from '@/store'
+  import type { IRoute } from '@/types/route'
+  import SideMenuLocal from './menu/SideMenuLocal.vue'
   import AppHeader from './header/index.vue'
 
   const route = useRoute()
-  const tabsStore = useTabsStore()
-  const { visitedRoutes } = storeToRefs(tabsStore)
-  console.log('visitedRoutes', visitedRoutes.value)
+  const appStore = useAppStore()
+  const { visitedRoutes } = storeToRefs(useTabsStore())
+  const mobile = useMediaQuery('(max-width: 760px)')
+  const drawerOpen = ref(false)
 
-  const scaleX = ref(1)
-  const scaleY = ref(1)
-  onMounted(() => {
-    const containerDom = document.querySelector('.main-content main')
-    if (containerDom) {
-      const { width, height } = containerDom.getBoundingClientRect()
-      scaleX.value = width / 1840
-      scaleY.value = height / 970
-      // scaleX.value = width / 1920
-      // scaleY.value = height / 1080
-    }
-  })
+  function toggleMenu() {
+    if (mobile.value) drawerOpen.value = !drawerOpen.value
+    else appStore.changeMenuCollapsed(!appStore.isMenuCollapsed)
+  }
+
+  watch([mobile, () => route.fullPath], () => { drawerOpen.value = false })
 </script>
 
-<style lang="less">
-.m-layout {
-  min-width: 1000px;
-  display: flex;
-  height: 100vh;
-  background: linear-gradient(#e3f0fe, #f6f9ff);
-  overflow-x: auto;
-
-  .main {
-    flex: 1;
+<style scoped>
+  .m-layout {
     display: flex;
-    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
-
-    .main-content {
-      height: calc(100vh - 60px);
-      padding: 24px 40px;
-      overflow-y: hidden;
-    }
-
-    main {
-      // min-width: 1200px;
-      // min-height: calc(100vh - 72px);
-      height: 100%;
-      padding: 16px;
-      background: #FFF;
-      filter: drop-shadow(0px 2px 6px rgba(0, 0, 0, 0.10));
-      border-radius: 8px;
-
-      &.is-chat {
-        max-width: 900px;
-        margin: 0 auto;
-      }
-
-      &.no-padding {
-        padding: 0 !important;
-      }
-    }
+    background: #f2f5f6;
   }
-}
+  .main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .main-content { flex: 1; min-height: 0; padding: clamp(12px, 1.6vw, 24px); }
+  main {
+    height: 100%;
+    padding: 16px;
+    border: 1px solid #dce4e6;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 12px #1a343e08;
+  }
+  main.is-chat { max-width: 900px; margin: 0 auto; }
+  main.no-padding { padding: 0; }
+  @media (max-width: 760px) {
+    .main-content { padding: 8px; }
+    main { padding: 10px; border-radius: 8px; }
+  }
 </style>

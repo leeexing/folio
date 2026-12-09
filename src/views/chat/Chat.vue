@@ -182,8 +182,8 @@
   const handleAgentChange = (id: string) => {
     const item: any = appStore.appList.find((it: any) => it.applicationId == id)
     console.log("🚀 ~ handleAgentChange ~ item:", item)
-    apiKey.value = item.bailianApiKey
-    appId.value = item.bailianAppId
+    apiKey.value = item?.bailianApiKey
+    appId.value = item?.bailianAppId
     messages.value.length = 0
     sessionId.value = undefined
     showBackBottomBtn.value = false
@@ -361,13 +361,21 @@
   }
 
   const route = useRoute()
-  onMounted(() => {
+  onMounted(async () => {
     const dom = document.getElementById('chat-content')
     dom && dom.addEventListener('scroll', scrollListener)
+    isMobile.value = route.name === 'appChat' && checkIsMobile()
+    if (!appStore.appList.length) {
+      try {
+        const ret: any = await api.getAppData({ page: 1, size: 100 })
+        if (ret.status === 200) appStore.setApp(ret.data.records)
+      } catch {
+        message.warning('应用列表加载失败，请刷新后重试')
+      }
+    }
     agentId.value = route.query.appId
     console.log("🚀 ~ agentId.value:", agentId.value)
     handleAgentChange(agentId.value)
-    isMobile.value = checkIsMobile()
   })
   onUnmounted(() => {
     const dom = document.getElementById('chat-content')

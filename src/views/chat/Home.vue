@@ -4,7 +4,7 @@
       <span></span>
       <span class="title">
         <SvgIcon name="logo" size="32" class="mr-2" />
-        无锡海关-首页
+        {{ APP_TITLE }} · 首页
       </span>
       <span></span>
     </nav>
@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+  import { APP_TITLE } from '@/config/app'
   import { h, ref, onMounted } from 'vue'
   import {
     CloseOutlined,

@@ -7,11 +7,11 @@
     <div class="login-form">
 
       <div class="logo-icon">
-        <img src="@/assets/images/logo_mini.png" alt="" />
+        <SvgIcon name="logo" size="78" />
       </div>
 
       <!-- 名称 -->
-      <h1 class="title"></h1>
+      <h1 class="title">{{ APP_TITLE }}</h1>
 
       <a-form
         :model="formState"
@@ -73,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+  import { APP_TITLE } from '@/config/app'
   import { ref } from 'vue'
   import {
     LockOutlined,
@@ -173,22 +174,16 @@
     .logo-icon {
       width: 78px;
       height: 78px;
-      margin: 0 auto 30px;
-      border-radius: 5px;
-
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
+      margin: 0 auto 12px;
     }
 
     .title {
-      width: 340px;
-      height: 46px;
       margin: 0 auto 40px;
-      background-image: url('../../assets/images/title_login.svg');
-      background-size: 100% 100%;
+      color: #163c42;
+      text-align: center;
+      font-size: 36px;
+      font-weight: 650;
+      letter-spacing: .12em;
     }
 
     .form {
@@ -234,7 +229,6 @@
       }
 
       .title {
-        width: 200px;
         margin-bottom: 30px;
       }
 

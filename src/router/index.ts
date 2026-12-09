@@ -40,6 +40,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
   {
     path: '/',
     name: 'index',
+    meta: { menuGroup: '工作台' },
     redirect: to => {
       const isMobile = checkIsMobile()
       if (isMobile) {
@@ -63,6 +64,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         name: 'drag',
         meta: {
           title: '拖动',
+          menuGroup: '组件示例',
           noPadding: true,
         },
         component: () => import('@/views/bigScreen/Drag.vue'),
@@ -72,6 +74,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         name: 'scroll',
         meta: {
           title: '滚动条',
+          menuGroup: '组件示例',
           noPadding: true,
         },
         // component: () => import('@/views/scroll/ScrollBar.vue'),
@@ -83,6 +86,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         name: 'table',
         meta: {
           title: '表格',
+          menuGroup: '组件示例',
           noPadding: true,
         },
         component: () => import('@/views/table/TableVxe.vue'),
@@ -92,6 +96,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         name: 'dynamic',
         meta: {
           title: '动态组件',
+          menuGroup: '组件示例',
           noPadding: true,
         },
         component: () => import('@/views/dynamic-component/Dynamic.vue'),
@@ -101,6 +106,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         name: 'print',
         meta: {
           title: '打印',
+          menuGroup: '组件示例',
         },
         component: () => import('@/views/print/Print.vue'),
       },
@@ -157,6 +163,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
   {
     path: '/plugin',
     name: 'plugin',
+    meta: { menuGroup: '扩展工具' },
     component: Layout,
     children: [
       {
@@ -189,6 +196,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
   {
     path: '/3d',
     name: '3d',
+    meta: { menuGroup: '三维场景' },
     component: Layout,
     children: [
       {

@@ -4,7 +4,7 @@
       <LeftOutlined @click="$router.push({ name: 'users' })" />
       <span class="title">
         <SvgIcon name="logo" size="28" class="mr-1" />
-        无锡海关-新增用户
+        {{ APP_TITLE }} · 新增用户
       </span>
       <span></span>
     </nav>
@@ -62,6 +62,7 @@
 </template>
 
 <script setup lang="ts">
+  import { APP_TITLE } from '@/config/app'
   import { ref, onMounted } from 'vue'
   import {
     LeftOutlined,

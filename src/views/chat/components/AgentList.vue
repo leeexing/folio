@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted, computed, watch } from 'vue'
+  import { computed } from 'vue'
   import { useAppStore } from '@/store'
 
   const props = defineProps({
@@ -69,51 +69,15 @@
       return clientName.value
     }
   })
-  const agentList = ref([
-    // { name: '阿里百炼-旅享通', id: 'zhinengti', description: '最新的Claude模型，适用于复杂任务' },
-    // { name: '阿里百炼-工作流', id: 'gongzuoliu', description: '最新的Claude模型，适用于复杂任务' },
-    // { name: '阿里百炼-文生图', id: 'wenshengtu', description: '最新的Claude模型，适用于复杂任务' },
-    // { name: 'Claude 4 Opus', id: 'claude-4-opus', description: '高性能的Claude模型，适合多种应用场景' },
-    // { name: 'GPT-4o', id: 'gpt-4o', description: 'OpenAI最新的GPT模型，具有强大的语言理解能力' },
-    // { name: 'GPT-4.1', id: 'gpt-4.1', description: '改进版的GPT-4模型，提供更好的响应质量' },
-    // { name: 'Claude 3.7 Sonnet', id: 'claude-3.7-sonnet', description: 'Claude 3系列的升级版本，性能更强' },
-    // { name: 'Claude 3.5 Sonnet V2', id: 'claude-3.5-sonnet-v2', description: 'Claude 3.5系列的改进版本，适合多种任务' },
-    // { name: 'Claude 3.5 Sonnet (Beta)', id: 'claude-3.5-sonnet-beta', description: '测试版的Claude 3.5 Sonnet，适用于实验性应用' },
-    // { name: 'Claude 3.5 Sonnet V2', id: 'claude-3.5-sonnet-v2', description: 'Claude 3.5 Sonnet V2模型，适用于多种任务' },
-    // { name: 'Claude 3.5 Sonnet', id: 'claude-3.5-sonnet', description: 'Claude 3.5 Sonnet模型，适用于多种任务' },
-  ])
-  agentList.value = appStore.appList
-
-  const clientId = ref()
-  const clientName = ref('')
+  const agentList = computed(() => appStore.appList)
+  const clientId = computed(() => props.modelValue)
+  const clientName = computed(() =>
+    agentList.value.find((item: any) => item.applicationId == clientId.value)?.applicationName || '选择应用'
+  )
   const handleChange = (id: string) => {
-    console.log("🚀 ~ handleChange ~ id:", id)
-    if (!id) return
-    const item: any = agentList.value.find(it => it.applicationId == id)
-    if (!item) return
-    clientId.value = id
-    clientName.value = item.applicationName
     emit('update:modelValue', id)
     emit('onChange', id)
   }
-
-  watch(
-    () => props.modelValue,
-    (newVal) => {
-      const item: any = agentList.value.find(it => it.applicationId == newVal)
-      if (!item) return
-      clientName.value = item.applicationName
-      clientId.value = item.applicationId
-    }
-  )
-
-  onMounted(() => {
-    clientId.value = props.modelValue
-    console.log("🚀 ~ props.modelValue:", props.modelValue)
-    const item: any = agentList.value.find(it => it.applicationId == clientId.value)
-    if (!item) return
-    clientName.value = item.applicationName
-  })
 </script>
 
 <style lang="less">

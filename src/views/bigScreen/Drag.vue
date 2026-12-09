@@ -203,7 +203,7 @@
   } from '@ant-design/icons-vue'
   import VueDraggableResizable from 'vue-draggable-resizable'
   import simplebar from 'simplebar-vue'
-  import { cloneDeep, debounce } from 'lodash'
+  import { cloneDeep } from 'lodash'
 
   const draggable = ref(false)
   const open = ref(false)
@@ -483,7 +483,7 @@
     }
   }
 
-  const handleAdjustDragContainer = debounce(adjustDragContainer, 300)
+  let resizeObserver
 
   onMounted(() => {
     const localSections = localStorage.getItem('dragSections')
@@ -495,11 +495,15 @@
     window.addEventListener('keydown', handleKeydown, false)
 
     adjustDragContainer()
-    window.addEventListener('resize', handleAdjustDragContainer, false)
+    const content = document.querySelector('.main-content main')
+    if (content) {
+      resizeObserver = new ResizeObserver(adjustDragContainer)
+      resizeObserver.observe(content)
+    }
   })
   onUnmounted(() => {
     window.removeEventListener('keydown', handleKeydown, false)
-    window.removeEventListener('resize', handleAdjustDragContainer, false)
+    resizeObserver?.disconnect()
   })
 </script>
 

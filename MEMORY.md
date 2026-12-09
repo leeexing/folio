@@ -1,3 +1,8 @@
+# 工作区导航
+
+- 项目品牌为“叠页”，Vue 页面从 `src/config/app.ts` 的 `APP_TITLE` 读取名称。侧栏、登录页和页签共享 `src/icons/svg/logo.svg`，更新标志时同步生成 `public/favicon.ico`。
+- 左侧菜单按路由的 `meta.menuGroup` 分组，子路由默认继承父组，可单独覆盖；名称取 `meta.title`。独立移动应用 `/app` 保留自己的导航。桌面折叠使用 Pinia 的 `isMenuCollapsed`，移动抽屉只保存本次打开状态。
+
 # 3D 车站视图维护约定
 
 - `station.glb` 的楼层划分基于根节点：`B1_` 属于站厅；`B2_`、两列地铁动画控制、轨道基础及楼扶梯控制属于站台。

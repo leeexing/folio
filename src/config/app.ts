@@ -10,4 +10,4 @@ export const TOKEN_KEY = 'nuctechToken'
 
 export const TOKEN_KEY_EXPIRES = 60 * 60 * 24 * 7
 
-export const APP_TITLE = '大模型'
+export const APP_TITLE = '叠页'

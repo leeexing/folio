@@ -1,121 +1,92 @@
 <template>
-  <div class="m-header">
-    <div class="logo">
-      <SvgIcon name="logo" size="28" class="mr-3" />
-      <span>智慧海关</span>
+  <header class="m-header">
+    <button
+      type="button" class="nav-toggle" :title="toggleLabel" :aria-label="toggleLabel"
+      :aria-expanded="expanded" @click="emit('toggle')"
+    >
+      <MenuFoldOutlined v-if="expanded" />
+      <MenuUnfoldOutlined v-else />
+    </button>
+    <div class="page-location">
+      <span v-if="route.meta.menuGroup" class="group-name">{{ route.meta.menuGroup }}</span>
+      <RightOutlined v-if="route.meta.menuGroup" class="separator" />
+      <strong>{{ route.meta.title }}</strong>
     </div>
-    <div class="menu-tags ml-60px">
-      <!-- <Tabs /> -->
-      <a-button
-        :type="route.name === 'home' ? 'primary' : 'default'"
-        class="mr-30px"
-        style="border: none;"
-        @click="$router.push({name: 'home'})"
-      >
-        <template #icon>
-          <HomeOutlined />
-        </template>
-        首页
-      </a-button>
-      <a-button
-        :type="route.name === 'appManage' ? 'primary' : 'default'"
-        class="mr-30px"
-        style="border: none;"
-        @click="$router.push({name: 'appManage'})"
-      >
-        <template #icon>
-          <SvgIcon name="appManage" :style="{color: route.name === 'appManage' ? '#fff' : 'inherit'}" />
-        </template>
-        应用管理
-      </a-button>
-      <a-button
-        :type="route.name === 'userManage' ? 'primary' : 'default'"
-        class="mr-30px"
-        style="border: none;"
-        @click="$router.push({name: 'xiangwang'})"
-      >
-        <template #icon>
-          <UserOutlined />
-        </template>
-        香王站
-      </a-button>
-      <a-button
-        :type="route.name === 'world' ? 'primary' : 'default'"
-        style="border: none;"
-        @click="$router.push({name: 'world'})"
-      >
-        <template #icon>
-          <CodeSandboxOutlined />
-        </template>
-        3D 世界
-      </a-button>
-    </div>
+    <time class="header-clock" :datetime="now.toISOString()">
+      <span>{{ clock.date }}</span> <span>{{ clock.time }}</span>
+    </time>
     <div class="userinfo">
-      <a class="ant-dropdown-link" @click.prevent>
-        <SvgIcon name="avatar" size="30" />
-        <span class="ml-4">{{ userName }}</span>
-      </a>
+      <SvgIcon name="avatar" size="28" />
+      <span>{{ userStore.userName }}</span>
       <Logout />
     </div>
-  </div>
+  </header>
 </template>
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import {
-    LogoutOutlined,
-    HomeOutlined,
-    CodeSandboxOutlined,
-    UserOutlined
-   } from '@ant-design/icons-vue'
-  import { storeToRefs } from 'pinia'
-  import Logout from './Logout.vue'
-  import { useAppStore, useUserStore } from '@/store'
+  import { useNow } from '@vueuse/core'
+  import { MenuFoldOutlined, MenuUnfoldOutlined, RightOutlined } from '@ant-design/icons-vue'
   import { useRoute } from 'vue-router'
+  import { useUserStore } from '@/store'
+  import { formatTimestamp } from '@/utils/datetime'
+  import Logout from './Logout.vue'
 
+  const props = defineProps<{ expanded: boolean }>()
+  const emit = defineEmits<{ (event: 'toggle'): void }>()
+  const toggleLabel = computed(() => props.expanded ? '收起菜单' : '展开菜单')
   const route = useRoute()
-  const appStore = useAppStore()
   const userStore = useUserStore()
-  const { userName } = storeToRefs(userStore)
-  const { isMenuCollapsed } = storeToRefs(appStore)
+  const now = useNow({ interval: 1000 })
+  const clock = computed(() => {
+    const [date, time] = formatTimestamp(now.value.getTime()).split(' ')
+    return { date, time }
+  })
 </script>
 
-<style lang="less">
-.m-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 32px;
-  margin-top: 30px;
-  padding: 0 40px;
-  z-index: 9;
-
-  .logo {
+<style scoped>
+  .m-header {
     display: flex;
+    flex: none;
     align-items: center;
-    font-size: 24px;
+    gap: 17px;
+    height: 70px;
+    padding: 0 clamp(14px, 2.2vw, 32px);
+    border-bottom: 1px solid #dde5e8;
+    background: #fff;
   }
-
-  .menu-mode {
-    padding: 18px 0 18px 24px;
+  .nav-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #d9e3e5;
+    border-radius: 8px;
+    background: #fff;
+    color: #435963;
+    font-size: 16px;
     cursor: pointer;
   }
-
-  .userinfo {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
+  .nav-toggle:hover { color: #176958; border-color: #7fb8aa; background: #f1f9f6; }
+  .page-location, .userinfo { display: flex; align-items: center; gap: 10px; }
+  .page-location { white-space: nowrap; color: #1c333e; }
+  .group-name { color: #667983; font-size: 13px; }
+  .separator { color: #9aa9ad; font-size: 9px; }
+  .page-location strong { font-size: 16px; }
+  .header-clock {
+    margin-left: auto;
+    white-space: nowrap;
+    color: #526871;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
   }
-
-  .menu-tags {
-    flex: 1;
-    width: 860px;
+  .userinfo { color: #40555f; }
+  @media (max-width: 760px) {
+    .m-header { height: 56px; gap: 12px; }
+    .group-name, .separator { display: none; }
+    .header-clock { display: grid; text-align: right; font-size: 12px; line-height: 1.3; }
+    .page-location { min-width: 0; }
+    .page-location strong { overflow: hidden; text-overflow: ellipsis; }
   }
-
-  .ant-dropdown-link {
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-  }
-}
 </style>

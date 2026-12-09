@@ -1,8 +1,10 @@
-# 项目
+<img src="src/icons/svg/logo.svg" width="64" height="64" alt="叠页标志">
+
+# 叠页
 
 ## 简介
 
-学习收集平台
+个人开发学习仓库，收录 Vue 组件、交互原型、三维场景和 AI 应用实验。
 
 ## 备注
 
