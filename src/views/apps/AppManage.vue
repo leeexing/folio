@@ -1,74 +1,54 @@
 <template>
-  <div class="m-app-manage">
-    <div class="m-search">
-      <div class="query">
-        <a-input
-          v-model:value="queryState.appInfoName"
-          class="w-160px mr-2"
-          allowClear
-          placeholder="请输入应用名称"
-        />
-        <a-button
-          type="primary"
-          :icon="h(SearchOutlined)"
-          @click="query"
-        >
-          查 询
-        </a-button>
-      </div>
-      <div class="opr">
-        <a-button
-          type="primary"
-          class="flex-self-end"
-          @click="handleAdd"
-        >
-          <template #icon>
-            <PlusOutlined />
+  <ConsoleList class="m-app-manage" v-model="queryState.appInfoName" title="应用列表"
+    field-id="appInfoName-query" field-label="应用名称" add-label="新增应用" :error="listError"
+    @query="query" @retry="fetchData" @add="handleAdd">
+    <template #default="{ tableHeight }">
+      <a-table
+        class="nuc-table"
+        :pagination="false"
+        rowKey="applicationId"
+        :loading="loading"
+        :scroll="{ x: 1600, y: tableHeight }"
+        :dataSource="dataSource"
+        :columns="columns"
+      >
+        <template #bodyCell="{ column, index, record }">
+          <template v-if="column.dataIndex === 'index'">
+            {{ index + 1 }}
           </template>
-          新增应用
-        </a-button>
-      </div>
-    </div>
-    <!-- 数据列表 -->
-    <a-table
-      class="nuc-table"
-      :pagination="false"
-      rowKey="id"
-      :scroll="{ y: tableH }"
-      :dataSource="dataSource"
-      :columns="columns"
-    >
-      <template #bodyCell="{ column, index, record }">
-        <template v-if="column.dataIndex === 'index'">
-          {{ index + 1 }}
+          <template v-if="column.dataIndex === 'applicationIconUrl'">
+            <a-avatar
+              v-if="record.applicationIconUrl"
+              :src="record.applicationIconUrl"
+              shape="square"
+              :size="24"
+            ></a-avatar>
+            <SvgIcon v-else name="defaultAppIcon" size="24" />
+          </template>
+          <template v-if="column.dataIndex === 'opr'">
+            <a-button type="link" size="small" @click="handleCheck(record)">编辑</a-button>
+            <a-button type="link" danger size="small" @click="handleDelete(record.applicationId)">删除</a-button>
+          </template>
         </template>
-        <template v-if="column.dataIndex === 'applicationIconUrl'">
-          <a-avatar
-            v-if="record.applicationIconUrl"
-            :src="record.applicationIconUrl"
-            shape="square"
-          ></a-avatar>
-          <SvgIcon v-else name="defaultAppIcon" size="40" />
-        </template>
-        <template v-if="column.dataIndex === 'opr'">
-          <a-button type="link" size="small" @click="handleCheck(record)">编辑</a-button>
-          <a-button type="link" danger size="small" @click="handleDelete(record.applicationId)">删除</a-button>
-        </template>
-      </template>
-    </a-table>
+      </a-table>
 
-    <Pagination
-      v-model:page="page"
-      v-model:pageSize="pageSize"
-      :total="total"
-      :updateFn="fetchData"
-    />
-  </div>
+    </template>
+    <template #pagination>
+      <Pagination
+        v-model:page="page"
+        v-model:pageSize="pageSize"
+        :total="total"
+        :updateFn="fetchData"
+      />
+    </template>
+  </ConsoleList>
+  <ConfirmDialog />
 
   <a-modal
     v-model:open="open"
-    class="nuc-modal"
-    width="800px"
+    class="nuc-modal m-app-manage-dialog"
+    :closable="!saving" :mask-closable="!saving" :keyboard="!saving"
+    width="620px"
     centered
     :title="(appId ? '编辑' : '新增') + '应用'"
     @cancel="handleCancel"
@@ -171,15 +151,17 @@
       <a-button
         type="primary"
         ghost
+        :disabled="saving"
         @click="handleCancel"
         >
-        取 消
+        取消
       </a-button>
       <a-button
         type="primary"
+        :loading="saving"
         @click="handleSave"
       >
-        确 定
+        保存
       </a-button>
     </template>
   </a-modal>
@@ -188,15 +170,18 @@
 <script setup lang="ts">
   import { h, ref, onMounted } from 'vue'
   import {
-    PlusOutlined,
-    SearchOutlined,
     ExclamationCircleOutlined,
   } from '@ant-design/icons-vue'
   import { message, Modal } from 'ant-design-vue'
   import { useAppStore } from '@/store'
-  import { usePagination, useTableSize} from '@/hooks'
+  import { usePagination } from '@/hooks'
   import api from '@/api'
 
+  const [modal, ConfirmDialog] = Modal.useModal()
+  const saving = ref(false)
+  const loading = ref(false)
+  const listError = ref('')
+  let requestId = 0
   const queryState = ref({
     appInfoName: ''
   })
@@ -228,13 +213,14 @@
   const handleDelete = (id: number) => {
     console.log(`删除应用 ${id}`);
     // 这里可以添加删除应用的逻辑
-    Modal.confirm({
+    modal.confirm({
       title: '提示',
       icon: h(ExclamationCircleOutlined),
       centered: true,
       content: '是否确定删除该应用？',
       cancelText: '取消',
-      okText: '确定',
+      okText: '删除',
+      okButtonProps: { danger: true },
       onOk: async () => {
         const payload = {
           ids: [id]
@@ -254,6 +240,8 @@
     formRef.value && formRef.value.clearValidate()
   }
   const handleSave = () => {
+    if (saving.value) return
+    saving.value = true
     formRef.value.validate().then(async () => {
       const payload = {
         ...formState.value,
@@ -268,7 +256,9 @@
         query()
       }
       handleCancel()
-    })
+    }).catch((error: any) => {
+      if (!error?.errorFields) message.error('保存失败，请重试')
+    }).finally(() => { saving.value = false })
   }
 
   const dataSource = ref()
@@ -351,7 +341,6 @@
     },
   ]
 
-  const { tableH } = useTableSize()
   const { page, pageSize, total } = usePagination()
 
   const appStore = useAppStore()
@@ -365,12 +354,24 @@
       page: page.value,
       size: pageSize.value
     }
-    const ret: any = await api.getAppData(payload)
-    console.log("🚀 ~ fetchData ~ ret:", ret)
-    if (ret.status !== 200) return message.info(ret.message)
-    dataSource.value = ret.data.records
-    appStore.setApp(ret.data.records)
-    total.value = ret.data.total
+    const current = ++requestId
+    loading.value = true
+    listError.value = ''
+    try {
+      const ret: any = await api.getAppData(payload)
+      if (current !== requestId) return
+      if (ret.status !== 200) throw new Error(ret.message)
+      dataSource.value = ret.data.records
+      appStore.setApp(ret.data.records)
+      total.value = ret.data.total
+    } catch (cause) {
+      if (current !== requestId) return
+      dataSource.value = []
+      total.value = 0
+      listError.value = cause instanceof Error && cause.message ? cause.message : '应用列表加载失败'
+    } finally {
+      if (current === requestId) loading.value = false
+    }
   }
 
   onMounted(() => {

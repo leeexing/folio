@@ -38,3 +38,5 @@
 # 可复用界面规范
 
 - `myskills/business-console-ui/SKILL.md` 提炼 csps-web 的企业业务管理台风格，供不同同事和模型按同一基线开发。技能包自包含主题令牌与可选 Element Plus 映射，默认日间青色、28px 控件、36px 表格行及页面样式隔离。采用该风格的任务可显式引用整个技能目录，用户明确要求和目标项目约束优先。
+- 项目主题令牌集中在 `src/styles/theme/console-tokens.css`，Ant Design Vue 在 `src/theme/index.ts` 读取实际色值生成组件主题。亮度和强调色分别保存在 localStorage 的 `console-theme` 和 `console-style`。管理列表复用 `ConsoleList`，表格滚动高度取实际剩余空间。760px 以下沿用导航抽屉，登录控件高度为 40px。
+- `vite-plugin-top-level-await@1.6.0` 与 SWC 1.16.2 的 AST 打印不兼容，生产构建会在渲染产物时报 `missing field type`。pnpm override 将该插件的 `@swc/core` 固定为已验证的 1.12.14。

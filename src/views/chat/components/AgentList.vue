@@ -100,7 +100,7 @@
   }
 }
 .agent-list {
-  background-color: #fff;
+  background-color: var(--bg-panel);
   border-radius: 8px;
   max-height: 300px;
   // overflow-y: auto;
@@ -112,11 +112,11 @@
     transition: background-color 0.3s;
 
     &:hover {
-      background-color: #f0f0f0;
+      background-color: var(--bg-hover);
     }
 
     &.active {
-      color: #fff;
+      color: var(--accent-contrast);
       background-color: var(--color-primary);
     }
   }

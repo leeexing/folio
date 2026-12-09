@@ -1,21 +1,15 @@
 <template>
-  <SvgIcon
-    name="logout"
-    size="20"
-    class="ml-20px cursor-pointer"
-    @click="open = true"
-  />
+  <button type="button" class="console-icon-button" title="退出登录" aria-label="退出登录" @click="open = true"><LogoutOutlined /></button>
 
   <a-modal
     v-model:open="open"
     class="nuc-modal"
     :width="350"
     centered
-    title="提示"
+    title="退出登录"
     @ok="open = false"
   >
     <div class="flex flex-items-center flex-justify-center my-8">
-      <SvgIcon name="alert" class="mr-2" />
       确定要退出吗？
     </div>
     <template #footer>
@@ -30,7 +24,7 @@
         type="primary"
         @click="handleSave"
       >
-        确 定
+        退出登录
       </a-button>
     </template>
   </a-modal>

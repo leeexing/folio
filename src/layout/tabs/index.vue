@@ -12,7 +12,7 @@
           <a-tab-pane
             v-for="item in visitedRoutes"
             :key="item.fullPath"
-            :closable="visitedRoutes.length !== 1 && !isAffix(item)"
+            :closable="visitedRoutes.length !== 1 && !item.meta.affix"
             :tab="item.meta.title"
           />
         </a-tabs>
@@ -43,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, watch, onMounted } from 'vue'
+  import { ref, watch } from 'vue'
   import {
     SyncOutlined,
     ArrowLeftOutlined,
@@ -53,7 +53,6 @@
   import { useRoute, useRouter } from 'vue-router'
   import { storeToRefs } from 'pinia'
   import { useTabsStore, useUserStore } from '@/store'
-  import { IRoute } from '@/types/route'
 
   const tabStore = useTabsStore()
   const { visitedRoutes } = storeToRefs(tabStore)
@@ -62,239 +61,67 @@
   const route = useRoute()
   const router = useRouter()
 
-  const tabActive = ref(null)
+  const tabActive = ref(route.fullPath)
 
-  /**
-   * fullPath会写到query参数，而path不会
-   * 所以只好是使用fullPath进行匹配
-  */
-  const handleTabClick = path => {
-    const target = visitedRoutes.value.find(it => it.fullPath === path)
-    if (route.fullPath !== target.fullPath) {
-      router.push(target)
-    }
+  const handleTabClick = (path: string | number) => {
+    if (typeof path === 'string' && path !== route.fullPath) router.push(path)
   }
-  const handleTabRemove = path => {
-    const target = visitedRoutes.value.find(it => it.fullPath === path)
-    if (visitedRoutes.value.length > 1) {
-      tabStore.delVisitedRoute(target)
-      if (isActive(target)) {
-        skipToLastTab()
-      }
-    }
+  const handleTabRemove = (path: string | number) => {
+    const tab = visitedRoutes.value.find(item => item.fullPath === path)
+    if (!tab || tab.meta.affix || visitedRoutes.value.length <= 1) return
+    tabStore.delVisitedRoute(tab)
+    if (path === route.fullPath) router.push(visitedRoutes.value[visitedRoutes.value.length - 1].fullPath)
   }
-  const reloadTab = () => {
-    router.push({ name: 'redirect' })
+
+  function rememberPage() {
+    if (typeof route.name !== 'string' || route.meta.tagHidden) return
+    const permission = permissions.value.find((item: any) => item.actionName === route.name)
+    tabStore.addVisitedRoute({
+      name: route.name,
+      path: route.path,
+      fullPath: route.fullPath,
+      meta: { title: permission?.name || String(route.meta.title ?? route.name), affix: Boolean(route.meta.affix) }
+    })
+    tabActive.value = route.fullPath
   }
-  const closeOthersTabs = () => {
-    tabStore.delOthersVisitedRoutes(getCurrentTab())
-  }
-  const closeLeftTabs = () => {
-    tabStore.delLeftVisitedRoutes(getCurrentTab())
-  }
-  const closeRightTabs = () => {
-    tabStore.delRightVisitedRoutes(getCurrentTab())
-  }
-  const closeAllTabs = () => {
-    tabStore.delAllVisitedRoutes(getCurrentTab())
-  }
-  const handleClick = ({ key }: { key: string}) => {
+  watch(() => route.fullPath, rememberPage, { immediate: true })
+
+  const handleClick = ({ key }: { key: string }) => {
+    const current = visitedRoutes.value.find(tab => tab.fullPath === route.fullPath)
+    if (!current) return
     switch (key) {
       case 'reload':
-        reloadTab()
+        router.push({ name: 'redirect' })
         break
       case 'closeOthersTabs':
-        closeOthersTabs()
+        tabStore.delOthersVisitedRoutes(current)
         break
       case 'closeLeftTabs':
-        closeLeftTabs()
+        tabStore.delLeftVisitedRoutes(current)
         break
       case 'closeRightTabs':
-        closeRightTabs()
+        tabStore.delRightVisitedRoutes(current)
         break
       case 'closeAllTabs':
-        closeAllTabs()
+        tabStore.delAllVisitedRoutes()
+        router.push({ name: 'home' }).then(rememberPage)
         break
     }
   }
-
-  /**
-   * 确保路由路径一些参数或者字段值没有改变
-   * 路由没有变化，那就是相当于返回当前路由
-  */
-  const getCurrentTab = () => {
-    const target = visitedRoutes.value.find(it => it.fullPath === route.fullPath)
-    if (route.path !== target.path) router.push(target)
-    return target
-  }
-  const skipToLastTab = () => {
-    const last = visitedRoutes.value.at(-1)
-    if (last) router.push(last)
-  }
-  const isActive = tab => {
-    return tab.path === route.path
-  }
-  // 是否是需要固定，不能删除的。例如 首页
-  const isAffix = () => {
-    return false
-  }
-
-  watch(
-    () => route.name,
-    () => {
-      addTabs(route)
-    }
-  )
-  // 将项目全部路由中所有的需要固定的页面先加入
-  const initAffixTabs = () => {
-    // routes.forEach(route => {
-    //   if (route.meta && route.meta.affix) addTabs(route)
-    //   if (route.children) initAffixTabs(route.children)
-    // })
-  }
-  const addTabs = tab => {
-    if (tab.name && tab.meta && !tab.meta.tagHidden) {
-      let matched = [tab.name]
-      if (tab.matched) {
-        matched = tab.matched.map(it => it.name)
-      }
-      // 优先采用后台返回的菜单名称
-      const matchedPermission = permissions.value.find((it: any) => it.actionName === tab.name)
-      tabStore.addVisitedRoute({
-        ...tab,
-        matched,
-        query: { ...tab.query },
-        meta: {
-          ...tab.meta,
-          title: matchedPermission?.name || tab.meta.title
-        }
-      })
-      tabActive.value = tab.fullPath
-    }
-  }
-
-  onMounted(() => {
-    initAffixTabs()
-    addTabs(route)
-  })
 </script>
 
 <style lang="less">
 #m-tabs {
-  position: relative;
-  padding: 0 20px;
-
-  .ant-tabs-nav {
-    margin-bottom: 0;
-
-    &::before {
-      border: none;
-    }
-  }
-
+  flex: none; height: var(--tabs-height); min-width: 0; padding: 4px 10px;
+  background: var(--bg-deep); border-bottom: 1px solid var(--border-line);
+  .ant-tabs-nav { margin: 0; }
+  .ant-tabs-nav::before, .ant-tabs-content-holder { display: none; }
   .ant-tabs-tab {
-    height: 38px;
-    padding: 0 30px 0 30px;
-    margin-top: 5.95px;
-    margin-right: -20px;
-    line-height: 38px;
-    text-align: center;
-    border: 0;
-    outline: none;
-    background: transparent;
-    transition: padding .3s cubic-bezier(.645, .045, .355, 1) !important;
-
-    .ant-tabs-tab-remove {
-      margin-left: 0;
-      padding-right: 0;
-    }
-
-    .anticon-close {
-      position: relative;
-      width: 0;
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      border-radius: 50%;
-      color: #515a6e;
-      transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1), color .1s;
-      transform-origin: 100% 50%;
-
-      svg {
-        width: 12px;
-        height: 12px;
-        font-size: 12px;
-      }
-
-      &:hover {
-        background: #a8abb2;
-        color: #fff !important;
-        transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1), color .4s;
-      }
-    }
-
-    &.ant-tabs-tab-active {
-      color: #1890ff !important;
-      padding: 0 30px 0 30px;
-      background: #e8f4ff !important;
-      mask: url('/tabs_active_bg.png');
-      -webkit-mask: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANoAAAAkBAMAAAAdqzmBAAAAMFBMVEVHcEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlTPQ5AAAAD3RSTlMAr3DvEM8wgCBA379gj5//tJBPAAAAnUlEQVRIx2NgAAM27fj/tAO/xBsYkIHyf9qCT8iWMf6nNQhAsk2f5rYheY7Dnua2/U+A28ZEe8v+F9Ax2v7/F4DbxkUH2wzgtvHTwbYPo7aN2jZq26hto7aN2jZq25Cy7Qvctnw62PYNbls9HWz7S8/G6//PsI6H4396gAUQy1je08W2jxDbpv6nD4gB2uWp+J9eYPsEhv/0BPS1DQBvoBLVZ3BppgAAAABJRU5ErkJggg==);
-      mask: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANoAAAAkBAMAAAAdqzmBAAAAMFBMVEVHcEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlTPQ5AAAAD3RSTlMAr3DvEM8wgCBA379gj5//tJBPAAAAnUlEQVRIx2NgAAM27fj/tAO/xBsYkIHyf9qCT8iWMf6nNQhAsk2f5rYheY7Dnua2/U+A28ZEe8v+F9Ax2v7/F4DbxkUH2wzgtvHTwbYPo7aN2jZq26hto7aN2jZq25Cy7Qvctnw62PYNbls9HWz7S8/G6//PsI6H4396gAUQy1je08W2jxDbpv6nD4gB2uWp+J9eYPsEhv/0BPS1DQBvoBLVZ3BppgAAAABJRU5ErkJggg==);
-      -webkit-mask-size: 100% 100%;
-      mask-size: 100% 100%;
-
-      .anticon-close {
-        width: 16px;
-        height: 16px;
-        color: var(--color-primary);
-        transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1), color .1s;
-        transform-origin: 100% 50%;
-      }
-    }
-
-    &:not(.ant-tabs-tab-active):nth-child(2) {
-      padding-left: 20px;
-
-      &:hover {
-        padding-left: 16px;
-      }
-    }
-
-    &:not(.ant-tabs-tab-active):hover {
-      padding: 0 30px 0 30px;
-      background: #dee1e6;
-      color: var(--color-text-primary) !important;
-      -webkit-mask: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANoAAAAkBAMAAAAdqzmBAAAAMFBMVEVHcEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlTPQ5AAAAD3RSTlMAr3DvEM8wgCBA379gj5//tJBPAAAAnUlEQVRIx2NgAAM27fj/tAO/xBsYkIHyf9qCT8iWMf6nNQhAsk2f5rYheY7Dnua2/U+A28ZEe8v+F9Ax2v7/F4DbxkUH2wzgtvHTwbYPo7aN2jZq26hto7aN2jZq25Cy7Qvctnw62PYNbls9HWz7S8/G6//PsI6H4396gAUQy1je08W2jxDbpv6nD4gB2uWp+J9eYPsEhv/0BPS1DQBvoBLVZ3BppgAAAABJRU5ErkJggg==);
-      mask: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANoAAAAkBAMAAAAdqzmBAAAAMFBMVEVHcEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlTPQ5AAAAD3RSTlMAr3DvEM8wgCBA379gj5//tJBPAAAAnUlEQVRIx2NgAAM27fj/tAO/xBsYkIHyf9qCT8iWMf6nNQhAsk2f5rYheY7Dnua2/U+A28ZEe8v+F9Ax2v7/F4DbxkUH2wzgtvHTwbYPo7aN2jZq26hto7aN2jZq25Cy7Qvctnw62PYNbls9HWz7S8/G6//PsI6H4396gAUQy1je08W2jxDbpv6nD4gB2uWp+J9eYPsEhv/0BPS1DQBvoBLVZ3BppgAAAABJRU5ErkJggg==);
-      -webkit-mask-size: 100% 100%;
-      mask-size: 100% 100%;
-
-      .anticon-close {
-        width: 16px;
-        height: 16px;
-        transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1), color .2s;
-        transform-origin: 100% 50%;
-      }
-    }
+    height: 29px; margin-inline-end: 3px; padding: 0 10px; font-size: 13px;
+    background: transparent; border: 1px solid transparent; border-radius: var(--radius-control);
   }
-
-}
-
-.m-tabs-menu {
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-
-  .ant-dropdown-menu-item {
-    font-size: 14px !important;
-    transition: all .3s cubic-bezier(.645, .045, .355, 1), border 0s, color .1s, font-size 0s;
-
-    &:hover {
-      color: var(--color-primary);
-      background: #e8f4ff !important;
-    }
-    a {
-      margin-left: 5px;
-    }
-  }
+  .ant-tabs-tab-active { background: var(--accent-soft); border-color: var(--border-glow); }
+  .ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--accent); }
+  .ant-tabs-tab-remove { margin-inline-start: 6px; }
 }
 </style>

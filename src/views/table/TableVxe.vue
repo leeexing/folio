@@ -120,7 +120,18 @@ const gridEvents = {
 
 <style lang="less">
 .m-table {
-  padding: 20px;
+  padding: 12px;
+  --vxe-ui-font-family: var(--font-ui);
+  --vxe-ui-font-color: var(--text-main);
+  --vxe-ui-font-primary-color: var(--accent);
+  --vxe-ui-layout-background-color: var(--bg-panel);
+  --vxe-ui-table-header-background-color: var(--bg-panel-2);
+  --vxe-ui-table-footer-background-color: var(--bg-panel-2);
+  --vxe-ui-table-border-color: var(--border-line);
+  --vxe-ui-table-header-font-color: var(--text-main);
+  --vxe-ui-table-footer-font-color: var(--text-sub);
+  --vxe-ui-table-row-hover-background-color: var(--accent-soft);
+  --vxe-ui-table-row-height-default: var(--table-row-height);
 }
 
 </style>

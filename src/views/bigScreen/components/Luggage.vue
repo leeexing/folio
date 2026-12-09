@@ -2,7 +2,7 @@
   <div class="m-luggage">
     <Title title="手提行李">
       <template #icon>
-        <RocketOutlined style="color: aquamarine;" />
+        <RocketOutlined style="color: var(--accent);" />
       </template>
     </Title>
     <div class="base-info">
@@ -221,7 +221,7 @@
   width: 100%;
   height: 100%;
   padding: 16px 12px;
-  background-color: #fff;
+  background-color: var(--bg-panel);
   border-radius: 2px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
   user-select: none;
@@ -256,7 +256,7 @@
         transition: all 0.3s;
 
         &:hover {
-          background-color: #e7ebfb;
+          background-color: var(--accent-soft);
         }
       }
       .image-info {

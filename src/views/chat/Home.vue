@@ -6,22 +6,9 @@
         <SvgIcon name="logo" size="32" class="mr-2" />
         {{ APP_TITLE }} · 首页
       </span>
-      <span></span>
+      <ThemeSettings />
     </nav>
-    <main>
-      <div
-        class="app-item"
-        v-for="item in appList"
-        :key="item.applicationId"
-        @click="handleClick(item)"
-      >
-        <div class="icon">
-          <img v-if="item.applicationIconUrl" :src="item.applicationIconUrl" />
-          <SvgIcon v-else name="defaultAppIcon" size="32" />
-        </div>
-        <div class="name">{{ item.applicationName }}</div>
-      </div>
-    </main>
+    <main><ApplicationDirectory chat-route="appChat" /></main>
   </div>
 
   <a-drawer
@@ -57,7 +44,9 @@
 
 <script setup lang="ts">
   import { APP_TITLE } from '@/config/app'
-  import { h, ref, onMounted } from 'vue'
+  import ApplicationDirectory from '../home/ApplicationDirectory.vue'
+  import ThemeSettings from '@/layout/header/ThemeSettings.vue'
+  import { h, ref } from 'vue'
   import {
     CloseOutlined,
     LoginOutlined,
@@ -65,28 +54,9 @@
     WarningOutlined,
   } from '@ant-design/icons-vue'
   import { useRouter } from 'vue-router'
-  import { Modal, message } from 'ant-design-vue'
-  import { useAppStore } from '@/store'
-  import api from '@/api'
+  import { Modal } from 'ant-design-vue'
 
   const router = useRouter()
-  const appList = ref([
-    // {id: 1, name: '卫生检疫标准手册', icon: 'https://cdn-icons-png.flaticon.com/128/619/619131.png'},
-    // {id: 2, name: '小动物', icon: 'https://cdn-icons-png.flaticon.com/128/1142/1142682.png'},
-    // {id: 3, name: '进出境', icon: 'https://cdn-icons-png.flaticon.com/128/10479/10479785.png'},
-    // {id: 4, name: '智行', icon: 'https://cdn-icons-png.flaticon.com/128/3050/3050426.png'},
-    // {id: 5, name: '豆包快速开发多端工具类应用', icon: 'https://cdn-icons-png.flaticon.com/128/3558/3558858.png'},
-    // {id: 6, name: '南京禄口', icon: 'https://cdn-icons-png.flaticon.com/128/11371/11371515.png'},
-  ])
-
-  const handleClick = (item: any) => {
-    router.push({
-      name: 'appChat',
-      query: {
-        appId: item.applicationId
-      }
-    })
-  }
   const width = ref(200)
   const open = ref(false)
   const onClose = () => {
@@ -117,67 +87,8 @@
       onCancel() {}
     })
   }
-  const appStore = useAppStore()
-  const fetchData = async () => {
-    const payload = {
-      page: 1,
-      size: 100
-    }
-    const ret: any = await api.getAppData(payload)
-    console.log("🚀 ~ fetchData ~ ret:", ret)
-    if (ret.status !== 200) return message.info(ret.message)
-    appList.value = ret.data.records
-    appStore.setApp(ret.data.records)
-  }
-
-  onMounted(() => {
-    fetchData()
-  })
 </script>
 
-<style lang="less">
-.m-app-home {
-  background: linear-gradient(#e3f0fe, #f6f9ff);
-  padding: 0 16px 16px;
-
-  main {
-    // height: calc(100vh - 72px);
-    display: grid;
-    // grid-template-columns: repeat(3, 1fr);
-    grid-template-columns: repeat(2, minmax(160px, 1fr));
-    gap: clamp(20px, 5vw, 30px);
-    // margin-top: 20px;
-    overflow: auto;
-    background-color: #fff;
-
-    .app-item {
-      padding: 12px;
-      cursor: pointer;
-
-      .icon {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 80px;
-        height: 80px;
-        margin: 0 auto;
-        background-color: #eaf3fe;
-        border-radius: 100%;
-
-        img {
-          width: 40px;
-          height: 40px;
-        }
-      }
-
-      .name {
-        margin-top: 10px;
-        text-align: center;
-        // white-space: nowrap;
-        // text-overflow: ellipsis;
-        // overflow: hidden;
-      }
-    }
-  }
-}
+<style scoped>
+  .m-app-home { min-height: 100dvh; padding: 0 10px 10px; background: var(--body-bg); }
 </style>

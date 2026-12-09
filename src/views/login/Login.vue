@@ -1,5 +1,6 @@
 <template>
   <div class="m-login">
+    <div class="appearance"><ThemeSettings /></div>
     <div class="copyright">
       <span>©2025 同方威视技术股份有限公司 版权所有</span>
     </div>
@@ -7,7 +8,7 @@
     <div class="login-form">
 
       <div class="logo-icon">
-        <SvgIcon name="logo" size="78" />
+        <SvgIcon name="logo" size="44" />
       </div>
 
       <!-- 名称 -->
@@ -24,17 +25,18 @@
         <h3>登录</h3>
         <a-form-item
           name="username"
-          class="mb-30px"
+          class="login-field"
           :rules="[{ required: true, message: '请输入用户名' }]"
         >
           <a-input
+            autocomplete="username"
+            aria-label="用户名"
             v-model:value="formState.username"
             size="large"
-            style="border: none; background-color: #f7f9fc;"
             placeholder="请输入用户名"
           >
             <template #prefix>
-              <UserOutlined style="color: #b9bbbb; font-size: 24px;" />
+              <UserOutlined />
             </template>
           </a-input>
         </a-form-item>
@@ -46,13 +48,14 @@
         >
           <a-input
             v-model:value="formState.password"
+            autocomplete="current-password"
+            aria-label="密码"
             type="password"
             size="large"
-            style="border: none; background-color: #f7f9fc;"
             placeholder="请输入密码"
           >
             <template #prefix>
-              <LockOutlined style="color: #b9bbbb; font-size: 24px;" />
+              <LockOutlined />
             </template>
           </a-input>
         </a-form-item>
@@ -62,6 +65,7 @@
             type="primary"
             block
             size="large"
+            :loading="submitting"
             html-type="submit"
           >
             登录
@@ -73,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+  import ThemeSettings from '@/layout/header/ThemeSettings.vue'
   import { APP_TITLE } from '@/config/app'
   import { ref } from 'vue'
   import {
@@ -93,35 +98,43 @@
     username: '',
   })
 
-  const onFinish = async (formData: any) => {
-    const payload = {
-      ...formState.value
-    }
-    const ret: any = await api.login(payload)
-    console.log("🚀 ~ onFinish ~ ret:", ret)
-    if (ret.status !== 200) {
-      message.destroy()
-      message.info(ret.message)
-      return
-    }
-    message.success('登陆成功')
-    // 不是同一个用户登录，将之前可能保存的访问页签清空
-    let userinfo = {
-      userId: ret.data.userInfo.id,
-      name: ret.data.userInfo.name,
-      userName: ret.data.userInfo.userName || formState.value.username,
-    }
-    if (userStore.userId !== userinfo.userId) {
+  const submitting = ref(false)
+  const onFinish = async () => {
+    if (submitting.value) return
+    submitting.value = true
+    try {
+      const payload = {
+        ...formState.value
+      }
+      const ret: any = await api.login(payload)
+      if (ret.status !== 200) {
+        message.destroy()
+        message.info(ret.message)
+        return
+      }
+      message.success('登陆成功')
+      // 不是同一个用户登录，将之前可能保存的访问页签清空
+      let userinfo = {
+        userId: ret.data.userInfo.id,
+        name: ret.data.userInfo.name,
+        userName: ret.data.userInfo.userName || formState.value.username,
+      }
+      if (userStore.userId !== userinfo.userId) {
+        tabsStore.clearVisitedRoutes()
+      }
       tabsStore.clearVisitedRoutes()
-    }
-    tabsStore.clearVisitedRoutes()
-    userStore.login(ret.data.token)
-    userStore.setUserinfo(userinfo)
-    const isMobile = checkIsMobile()
-    if (isMobile) {
-      router.push({name: 'apps'})
-    } else {
-      router.push({name: 'home'})
+      userStore.login(ret.data.token)
+      userStore.setUserinfo(userinfo)
+      const isMobile = checkIsMobile()
+      if (isMobile) {
+        router.push({name: 'apps'})
+      } else {
+        router.push({name: 'home'})
+      }
+    } catch {
+      message.error('登录失败，请稍后重试')
+    } finally {
+      submitting.value = false
     }
   }
 
@@ -132,128 +145,15 @@
 
 </script>
 
-<style lang="less">
-
-.m-login {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  background-image: url('../../assets/images/bg_login.png');
-  // background-size: cover;
-  background-position: center center;
-
-  .logo-company {
-    position: absolute;
-    top: 30px;
-    left: 40px;
-    width: 190px;
-    height: 50px;
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-  }
-  .copyright {
-    position: absolute;
-    bottom: 30px;
-    left: 50%;
-    transform: translateX(-50%);
-
-  }
-
-  .login-form {
-    width: 520px;
-    // padding: 60px 60px 30px 60px;
-    // background-color: #ffffff;
-
-    .logo-icon {
-      width: 78px;
-      height: 78px;
-      margin: 0 auto 12px;
-    }
-
-    .title {
-      margin: 0 auto 40px;
-      color: #163c42;
-      text-align: center;
-      font-size: 36px;
-      font-weight: 650;
-      letter-spacing: .12em;
-    }
-
-    .form {
-      background-color: #ffffff;
-      padding: 30px 100px;
-      border-radius: 8px;
-    }
-
-    h3 {
-      margin-bottom: 30px;
-      text-align: center;
-      font-size: 32px;
-    }
-
-    .ant-input {
-      height: 40px !important;
-      line-height: 40px !important;
-      // font-size: 18px;
-      // padding-left: 5px;
-      background-color: #f7f9fc;
-    }
-
-    // .ant-btn {
-    //   height: 50px !important;
-    // }
-  }
-}
-
-@media screen and (max-width:700px) {
-  .m-login {
-    background-image: url('../../assets/images/bg_login_mobile.png');
-    background-size: cover;
-    background-position: center 0;
-    align-items: flex-start;
-
-    .login-form {
-      width: 100%;
-      padding: 20px 30px;
-      margin-top: 50px;
-
-      .logo-icon {
-        margin-bottom: 20px;
-      }
-
-      .title {
-        margin-bottom: 30px;
-      }
-
-      h3 {
-        margin-bottom: 20px;
-      }
-
-      .form {
-        padding: 30px 30px 16px;
-      }
-
-      .ant-input-prefix {
-        display: none;
-      }
-    }
-
-
-    .copyright {
-      display: none;
-      left: 0;
-      width: 100%;
-      transform: none;
-      text-align: center;
-      font-size: 12px;
-    }
-  }
-}
+<style scoped>
+  .m-login { position: relative; min-height: 100vh; min-height: 100dvh; padding: 68px 16px; display: grid; place-items: center; background: var(--body-bg); }
+  .appearance { position: absolute; top: 16px; right: 20px; }
+  .login-form { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; width: min(100%, 400px); padding: clamp(24px, 5vw, 40px); background: var(--bg-panel); border: 1px solid var(--border-line); border-radius: var(--radius); box-shadow: var(--shadow-panel); }
+  .title { margin: 0; font-size: 24px; font-weight: 600; }
+  .form { grid-column: 1 / -1; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-line); }
+  h3 { margin: 0 0 18px; font-size: var(--font-size-page-title); }
+  .login-field { margin-bottom: 22px; }
+  .form :deep(.ant-form-item:last-child) { margin-bottom: 0; }
+  .form :deep(.ant-input-affix-wrapper), .form :deep(.ant-btn) { min-height: 40px; }
+  .copyright { position: absolute; bottom: 16px; color: var(--text-sub); font-size: 12px; text-align: center; }
 </style>

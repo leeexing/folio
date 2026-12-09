@@ -1,7 +1,8 @@
 <template>
   <header class="m-header">
+    <RouterLink class="brand" to="/home"><SvgIcon name="logo" size="32" />{{ APP_TITLE }}</RouterLink>
     <button
-      type="button" class="nav-toggle" :title="toggleLabel" :aria-label="toggleLabel"
+      type="button" class="console-icon-button" :title="toggleLabel" :aria-label="toggleLabel"
       :aria-expanded="expanded" @click="emit('toggle')"
     >
       <MenuFoldOutlined v-if="expanded" />
@@ -12,11 +13,16 @@
       <RightOutlined v-if="route.meta.menuGroup" class="separator" />
       <strong>{{ route.meta.title }}</strong>
     </div>
+    <a-select class="global-search" show-search placeholder="搜索页面" aria-label="搜索页面"
+      :value="undefined" :options="pages" option-filter-prop="label" @select="goToPage">
+      <template #suffixIcon><SearchOutlined /></template>
+    </a-select>
     <time class="header-clock" :datetime="now.toISOString()">
       <span>{{ clock.date }}</span> <span>{{ clock.time }}</span>
     </time>
+    <ThemeSettings />
     <div class="userinfo">
-      <SvgIcon name="avatar" size="28" />
+      <UserOutlined class="account-icon" />
       <span>{{ userStore.userName }}</span>
       <Logout />
     </div>
@@ -26,16 +32,22 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useNow } from '@vueuse/core'
-  import { MenuFoldOutlined, MenuUnfoldOutlined, RightOutlined } from '@ant-design/icons-vue'
-  import { useRoute } from 'vue-router'
+  import { MenuFoldOutlined, MenuUnfoldOutlined, RightOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons-vue'
+  import { useRoute, useRouter } from 'vue-router'
   import { useUserStore } from '@/store'
   import { formatTimestamp } from '@/utils/datetime'
+  import { APP_TITLE } from '@/config/app'
+  import { navigationGroups } from '../menu/navigation'
+  import ThemeSettings from './ThemeSettings.vue'
   import Logout from './Logout.vue'
 
   const props = defineProps<{ expanded: boolean }>()
   const emit = defineEmits<{ (event: 'toggle'): void }>()
   const toggleLabel = computed(() => props.expanded ? '收起菜单' : '展开菜单')
   const route = useRoute()
+  const router = useRouter()
+  const pages = [...navigationGroups(router.options.routes).values()].flat().map(page => ({ label: page.title, value: page.name }))
+  const goToPage = (name: string) => router.push({ name })
   const userStore = useUserStore()
   const now = useNow({ interval: 1000 })
   const clock = computed(() => {
@@ -45,48 +57,24 @@
 </script>
 
 <style scoped>
-  .m-header {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 17px;
-    height: 70px;
-    padding: 0 clamp(14px, 2.2vw, 32px);
-    border-bottom: 1px solid #dde5e8;
-    background: #fff;
-  }
-  .nav-toggle {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 34px;
-    height: 34px;
-    border: 1px solid #d9e3e5;
-    border-radius: 8px;
-    background: #fff;
-    color: #435963;
-    font-size: 16px;
-    cursor: pointer;
-  }
-  .nav-toggle:hover { color: #176958; border-color: #7fb8aa; background: #f1f9f6; }
-  .page-location, .userinfo { display: flex; align-items: center; gap: 10px; }
-  .page-location { white-space: nowrap; color: #1c333e; }
-  .group-name { color: #667983; font-size: 13px; }
-  .separator { color: #9aa9ad; font-size: 9px; }
-  .page-location strong { font-size: 16px; }
-  .header-clock {
-    margin-left: auto;
-    white-space: nowrap;
-    color: #526871;
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-  .userinfo { color: #40555f; }
-  @media (max-width: 760px) {
-    .m-header { height: 56px; gap: 12px; }
-    .group-name, .separator { display: none; }
-    .header-clock { display: grid; text-align: right; font-size: 12px; line-height: 1.3; }
-    .page-location { min-width: 0; }
+  .m-header { display: flex; flex: none; align-items: center; gap: 12px; height: var(--topbar-height); padding: 0 16px 0 0; border-bottom: 1px solid var(--border-line); background: var(--topbar-bg); }
+  .brand { display: flex; flex: none; gap: 10px; align-items: center; padding-left: 20px; width: var(--sidebar-width); color: var(--text-main); text-decoration: none; font-size: 20px; font-weight: 650; letter-spacing: .05em; }
+  .page-location, .userinfo { display: flex; align-items: center; gap: 8px; }
+  .page-location { white-space: nowrap; flex: 1; min-width: 0; }
+  .group-name, .header-clock, .userinfo { color: var(--text-sub); font-size: 13px; }
+  .separator { color: var(--text-dim); font-size: 9px; }
+  .global-search { width: clamp(145px, 13vw, 220px); }
+  .header-clock { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .userinfo { border-left: 1px solid var(--border-line); padding-left: 12px; }
+  .account-icon { padding: 6px; border-radius: 50%; color: var(--accent); background: var(--accent-soft); }
+  @media (max-width: 1100px) { .brand { width: auto; padding-right: 8px; } }
+  @media (max-width: 980px) { .global-search { display: none; } }
+  @media (max-width: 820px) { .userinfo > span:not(.account-icon) { display: none; } }
+  @media (max-width: 680px) {
+    .header-clock, .group-name, .separator { display: none; }
+    .m-header { gap: 4px; padding-right: 6px; }
+    .brand { padding-left: 10px; font-size: 17px; }
+    .userinfo { padding-left: 4px; gap: 2px; }
     .page-location strong { overflow: hidden; text-overflow: ellipsis; }
   }
 </style>

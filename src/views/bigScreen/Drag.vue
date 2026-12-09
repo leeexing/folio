@@ -93,7 +93,7 @@
     :open="open"
     @close="onClose"
     class="m-drag-config-drawer"
-    style="background-color: #eee;"
+    style="background-color: var(--bg-panel-2);"
   >
     <template #title>
       <div style="color: var(--color-primary);">组件模块配置</div>
@@ -514,7 +514,7 @@
   position: relative; /* 作为子组件的定位参考 */
   width: 100%;
   height: 100%;
-  background: #f5f7fa;
+  background: var(--bg-root);
   overflow: hidden;
 
   .vdr {
@@ -588,8 +588,8 @@
       align-items: center;
       justify-content: center;
       height: 60px;
-      background-color: #fff;
-      border: 1px solid #d9d9d9;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-line);
       border-radius: 4px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
       cursor: pointer;
@@ -600,7 +600,7 @@
         border-color: var(--color-primary);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         color: var(--color-primary);
-        background: linear-gradient(135deg, #f0f4ff 0%, #d9e4ff 100%);
+        background: var(--accent-soft);
       }
     }
   }

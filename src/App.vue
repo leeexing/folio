@@ -1,6 +1,7 @@
 <template>
   <a-config-provider
     :locale="locale"
+    :auto-insert-space-in-button="false"
     :theme="theme"
   >
     <router-view />
@@ -8,21 +9,12 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, onMounted, onUnmounted } from 'vue'
+  import { ref, onMounted, onUnmounted } from 'vue'
   import zhCN from 'ant-design-vue/es/locale/zh_CN'
   import enUS from 'ant-design-vue/es/locale/en_US'
-  import { THEME_DEFAULT, THEME_BLUE } from '@/theme'
-  import { useAppStore } from '@/store'
+  import { consoleTheme as theme } from '@/theme'
   import dayjs from 'dayjs'
   import 'dayjs/locale/zh-cn'
-
-  const appStore = useAppStore()
-  const theme = computed(() => {
-    if (appStore.theme === 'blue') {
-      return THEME_BLUE
-    }
-    return THEME_DEFAULT
-  })
 
   const lang = localStorage.getItem('lang') || 'zh'
   const locale = ref(zhCN)

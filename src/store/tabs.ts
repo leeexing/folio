@@ -1,46 +1,45 @@
 import { defineStore } from 'pinia'
-import { IRoute } from '@/types/route'
+interface VisitedTab {
+  name: string
+  path: string
+  fullPath: string
+  meta: { title: string; affix?: boolean }
+}
 
 const useTabsStore = defineStore({
   id: 'tabs',
   state: () => ({
-    visitedRoutes: []
+    visitedRoutes: [] as VisitedTab[]
   }),
   persist: true,
   actions: {
     clearVisitedRoutes() {
       this.visitedRoutes = []
     },
-    addVisitedRoute(route: IRoute) {
-      const target = this.visitedRoutes.find((item: IRoute) => item.path === route.path)
+    addVisitedRoute(route: VisitedTab) {
+      const target = this.visitedRoutes.find((item: VisitedTab) => item.path === route.path)
       if (target) {
         if (route.fullPath !== target.fullPath) Object.assign(target, route)
         return
       }
       this.visitedRoutes.push({ ...route })
     },
-    delVisitedRoute(route: IRoute) {
-      this.visitedRoutes = this.visitedRoutes.filter((item: IRoute) => item.path !== route.path)
+    delVisitedRoute(route: VisitedTab) {
+      this.visitedRoutes = this.visitedRoutes.filter((item: VisitedTab) => item.path !== route.path)
     },
-    delOthersVisitedRoutes(route: IRoute) {
-      this.visitedRoutes = this.visitedRoutes.filter((item: IRoute) => item.path === route.path)
+    delOthersVisitedRoutes(route: VisitedTab) {
+      this.visitedRoutes = this.visitedRoutes.filter(item => item.meta.affix || item.path === route.path)
     },
-    delLeftVisitedRoutes(route: IRoute) {
-      let index = this.visitedRoutes.length
-      this.visitedRoutes = this.visitedRoutes.filter((item: IRoute) => {
-        if (item.name === route.name) index = this.visitedRoutes.indexOf(item)
-        return index <= this.visitedRoutes.indexOf(item)
-      })
+    delLeftVisitedRoutes(route: VisitedTab) {
+      const index = this.visitedRoutes.findIndex(item => item.path === route.path)
+      if (index >= 0) this.visitedRoutes = this.visitedRoutes.filter((item, i) => item.meta.affix || i >= index)
     },
-    delRightVisitedRoutes(route: IRoute) {
-      let index = this.visitedRoutes.length
-      this.visitedRoutes = this.visitedRoutes.filter((item: IRoute) => {
-        if (item.name === route.name) index = this.visitedRoutes.indexOf(item)
-        return index >= this.visitedRoutes.indexOf(item)
-      })
+    delRightVisitedRoutes(route: VisitedTab) {
+      const index = this.visitedRoutes.findIndex(item => item.path === route.path)
+      if (index >= 0) this.visitedRoutes = this.visitedRoutes.filter((item, i) => item.meta.affix || i <= index)
     },
     delAllVisitedRoutes() {
-      this.visitedRoutes = this.visitedRoutes.filter((item: IRoute) => item.meta.affix)
+      this.visitedRoutes = this.visitedRoutes.filter((item: VisitedTab) => item.meta.affix)
     },
   }
 })

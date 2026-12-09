@@ -1,6 +1,8 @@
 <template>
   <div class="m-pagination">
     <a-pagination
+      size="small"
+      responsive
       :current="props.page"
       :total="props.total"
       :pageSize="props.pageSize"
@@ -53,49 +55,7 @@
   }
 </script>
 
-<style lang="less">
-@import '@/styles/variable.less';
-
-.m-pagination {
-  position: absolute;
-  bottom: 16px;
-  right: 16px;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  padding-top: 20px;
-  color: var(--color-text-primary);
-  font-size: 14px;
-
-  .total {
-    height: 24px;
-    line-height: 24px;
-    margin-left: 12px;
-    font-size: 16px;
-    color: #21344A;
-
-    span {
-      padding: 0 2px;
-    }
-  }
-
-  .ant-pagination {
-
-    li:not(.ant-pagination-item-active) {
-      border-color: #6F889C;
-
-      a {
-        color: #6F889C;
-      }
-    }
-
-    .ant-pagination-item-link {
-      color: #6F889C;
-    }
-
-    .ant-pagination-item-ellipsis {
-      font-family: initial !important;
-    }
-  }
-}
+<style scoped>
+  .m-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; padding: 6px 16px; border-top: 1px solid var(--border-line); font-variant-numeric: tabular-nums; }
+  .total { color: var(--text-sub); font-size: 13px; }
 </style>

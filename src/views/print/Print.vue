@@ -273,16 +273,16 @@
     max-width: 820px;
     margin-top: 28px;
     padding: 24px;
-    border: 1px solid #dce5ef;
+    border: 1px solid var(--border-line);
     border-radius: 12px;
-    background: #f7faff;
+    background: var(--bg-panel-2);
 
     h2 { margin: 6px 0 10px; font-size: 24px; }
-    p { color: #58687b; }
+    p { color: var(--text-sub); }
   }
 
   .wave-demo__eyebrow {
-    color: #69829e;
+    color: var(--text-sub);
     font: 11px Consolas, monospace;
     letter-spacing: .14em;
   }
@@ -297,7 +297,7 @@
     input[type='color'] { width: 36px; height: 28px; padding: 2px; }
   }
 
-  .wave-demo__hint { display: inline-block; margin: 10px 12px; color: #69829e; }
+  .wave-demo__hint { display: inline-block; margin: 10px 12px; color: var(--text-sub); }
   .wave-demo__feedback { margin: 16px 0 0; font-size: 12px; }
 
   .wave-example {

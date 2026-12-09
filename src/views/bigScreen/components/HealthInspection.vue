@@ -2,7 +2,7 @@
   <div class="m-healthInspection">
     <Title title="卫检处置">
       <template #icon>
-        <RedditOutlined style="color: aqua;" />
+        <RedditOutlined style="color: var(--accent);" />
       </template>
     </Title>
     <div class="detail" v-scrollbar>
@@ -44,7 +44,7 @@
   width: 100%;
   height: 100%;
   padding: 16px 12px;
-  background-color: #fff;
+  background-color: var(--bg-panel);
   border-radius: 2px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
   user-select: none;
@@ -58,7 +58,7 @@
     grid-template-columns: repeat(3, 1fr);
     grid-gap: 10px;
     margin-top: 12px;
-    color: #333;
+    color: var(--text-main);
   }
 
   /* 当容器宽度 ≤ 600px时，隐藏子元素 */

@@ -1,14 +1,14 @@
 <template>
   <div class="m-home-card">
-    <div :id="id" class="render-container"></div>
+    <div :id="id" ref="container" class="render-container"></div>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { onMounted, watch } from 'vue'
+  import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
   import * as echarts from 'echarts'
-  import { storeToRefs } from 'pinia'
-  import { useAppStore } from '@/store'
+  import { useResizeObserver } from '@vueuse/core'
+  import { consoleTheme } from '@/theme'
 
   const props = defineProps({
     id: {
@@ -23,57 +23,44 @@
     }
   })
 
-  const appStore = useAppStore()
-  const { isMenuCollapsed } = storeToRefs(appStore)
-  let myChart: any
-
-  watch(isMenuCollapsed, () => {
-    setTimeout(() => {
-      myChart && myChart.resize()
-    }, 500)
-  })
-
-  watch(
-    () => props.renderData,
-    () => {
-      render()
-    }
-  )
-
-  onMounted(() => {
-    setTimeout(() => {
-      render()
-    }, 100)
-  })
-
+  const container = ref<HTMLElement>()
+  let myChart: echarts.ECharts | undefined
+  useResizeObserver(container, () => myChart?.resize())
+  watch([consoleTheme, () => props.renderData], () => render(), { flush: 'post' })
+  onMounted(() => render())
+  onBeforeUnmount(() => myChart?.dispose())
 
   const render = () => {
-    const chartDom = document.getElementById(props.id)
-    console.log("🚀 ~ render ~ chartDom:", chartDom)
+    const chartDom = container.value
+    if (!chartDom) return
+    const styles = getComputedStyle(chartDom)
+    const token = (name: string) => styles.getPropertyValue(name).trim()
     if (!myChart) {
       myChart = echarts.init(chartDom)
     }
-    const option = {
+    const option: echarts.EChartsOption = {
+      color: [token('--accent'), token('--risk-3')],
       title: {
         text: '硬盘使用',
         textStyle: {
           fontSize: 16,
           fontWeight: 400,
-          color: '#252631'
+          color: token('--text-main')
         }
       },
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#7c7d83',
-        borderColor: '#7c7d83',
+        backgroundColor: token('--bg-panel-2'),
+        borderColor: token('--bg-panel-2'),
         textStyle: {
-          color: '#fff',
+          color: token('--text-main'),
         },
         axisPointer: {
           type: 'shadow' // 'shadow' as default; can also be 'line' or 'shadow'
         }
       },
       legend: {
+        textStyle: { color: token('--text-sub') },
         top: 0,
         itemWidth: 20,
       },
@@ -89,23 +76,23 @@
         axisLine: {
           show: true,
           lineStyle: {
-            color: '#D8DEE5'
+            color: token('--border-line')
           }
         },
         axisLabel: {
-          color: '#66676F'
+          color: token('--text-sub')
         }
       },
       xAxis: {
         axisLine: {
           show: true,
           lineStyle: {
-            color: '#D8DEE5'
+            color: token('--border-line')
           }
         },
         axisLabel: {
           fontSize: 16,
-          color: '#66676F'
+          color: token('--text-sub')
         },
         axisTick: {
           show: false
@@ -121,7 +108,7 @@
           stack: 'total',
           barWidth: 50,
           itemStyle: {
-            color: '#3054DD'
+            color: token('--accent')
           },
           emphasis: {
             focus: 'series'
@@ -135,7 +122,7 @@
           stack: 'total',
           barWidth: 50,
           itemStyle: {
-            color: '#FFA532'
+            color: token('--risk-3')
           },
           emphasis: {
             focus: 'series'
@@ -158,7 +145,7 @@
 
 <style scoped lang="less">
 .m-home-card {
-  background: #fff;
+  background: var(--bg-panel);
   height: 100%;
   width: 100%;
   padding: 10px;

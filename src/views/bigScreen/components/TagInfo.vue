@@ -49,7 +49,7 @@
   width: 100%;
   height: 100%;
   padding: 16px 12px;
-  background-color: #fff;
+  background-color: var(--bg-panel);
   border-radius: 2px;
 
   .base-info {

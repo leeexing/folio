@@ -12,8 +12,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as echarts from 'echarts'
+import { consoleTheme } from 'console-theme'
 import api from 'api'
 
 console.log(api, '>>')
@@ -29,24 +30,28 @@ let myChart
 const id = ref('demo')
 const render = () => {
   const chartDom = document.getElementById(id.value)
+  if (!chartDom) return
+  const styles = getComputedStyle(chartDom)
+  const token = name => styles.getPropertyValue(name).trim()
   if (!myChart) {
     myChart = echarts.init(chartDom)
   }
   const option = {
+    color: [token('--accent')],
     title: {
       text: 'props . title',
       textStyle: {
         fontSize: 16,
         fontWeight: 400,
-        color: '#252631'
+        color: token('--text-main')
       }
     },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#7c7d83',
-      borderColor: '#7c7d83',
+      backgroundColor: token('--bg-panel-2'),
+      borderColor: token('--bg-panel-2'),
       textStyle: {
-        color: '#fff',
+        color: token('--text-main'),
       },
       valueFormatter: (value) => `使用：${value}%`
     },
@@ -61,14 +66,14 @@ const render = () => {
     yAxis: {
       type: 'value',
       axisLabel: {
-        color: '#66676F',
+        color: token('--text-sub'),
         interval: 20,
         formatter: '{value} %'
       },
       axisLine: {
         show: true,
         lineStyle: {
-          color: '#D8DEE5'
+          color: token('--border-line')
         }
       },
       min: 0,
@@ -82,11 +87,11 @@ const render = () => {
       axisLine: {
         show: true,
         lineStyle: {
-          color: '#D8DEE5'
+          color: token('--border-line')
         }
       },
       axisLabel: {
-        color: '#66676F'
+        color: token('--text-sub')
       },
       axisTick: {
         show: false
@@ -108,7 +113,7 @@ const render = () => {
         smooth: true,
         // symbolSize: 3,
         areaStyle: {
-          color: '#97aaee'
+          color: token('--accent-soft')
         },
         // lineStyle: {
         //   color: '#f00'
@@ -121,6 +126,8 @@ const render = () => {
   myChart.setOption(option)
 }
 
+watch(consoleTheme, render, { flush: 'post' })
+onBeforeUnmount(() => myChart?.dispose())
 onMounted(() => {
   render()
 })
@@ -129,13 +136,13 @@ onMounted(() => {
 <style scoped>
 .dynamic-component {
   padding: 20px;
-  border: 1px solid #666;
+  border: 1px solid var(--border-line);
   border-radius: 4px;
 }
 
 .m-card {
-  background: #fff;
-  width: 500px;
+  background: var(--bg-panel);
+  width: min(100%, 500px);
   height: 400px;
 
   .render-container {

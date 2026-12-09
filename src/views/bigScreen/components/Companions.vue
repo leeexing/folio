@@ -39,7 +39,7 @@
   width: 100%;
   height: 100%;
   padding: 16px 0;
-  background-color: #fff;
+  background-color: var(--bg-panel);
   border-radius: 2px;
 
   .base-info {
@@ -55,7 +55,7 @@
       padding: 0 12px;
 
       &:hover {
-        background-color: #eff4ff;
+        background-color: var(--bg-hover);
       }
     }
   }

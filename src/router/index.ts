@@ -56,6 +56,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         name: 'home',
         meta: {
           title: '首页',
+          panels: true,
         },
         component: () => import('@/views/home/Home.vue'),
       },
@@ -123,6 +124,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         name: 'appManage',
         meta: {
           title: '应用管理',
+          panels: true,
         },
         component: () => import('@/views/apps/AppManage.vue'),
       },
@@ -131,6 +133,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         name: 'userManage',
         meta: {
           title: '用户管理',
+          panels: true,
         },
         component: () => import('@/views/user/UserManage.vue'),
       },

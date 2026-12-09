@@ -1,18 +1,34 @@
-// 通用样式
-.m-search {
-  display: flex;
-  justify-content: space-between;
-  // padding-bottom: 16px;
-
-  .query, .opr {
-    > [class*="ant-"] {
-      margin-bottom: 16px;
-    }
-  }
+html, body, #app {
+  min-height: 100%;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-base);
+  color: var(--text-main);
+  background: var(--body-bg);
+}
+button, input { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.console-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-panel);
+}
+.console-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-sub);
+  background: transparent;
+  cursor: pointer;
+  font-size: 16px;
+  &:hover { color: var(--accent); background: var(--accent-soft); }
 }
 
 .m-app {
-  min-width: 375px;
+  min-width: 0;
 
   nav {
     display: flex;
@@ -32,7 +48,7 @@
 }
 
 .m-menu {
-  background-color: aquamarine;
+  background-color: var(--bg-panel);
   .ant-drawer-body {
     padding: 16px !important;
     // padding: 0px !important;
@@ -62,7 +78,7 @@
       position: absolute;
       left: 16px;
       bottom: 0;
-      background-color: #e8e8e8;
+      background-color: var(--border-line);
     }
 
     svg {
@@ -70,7 +86,7 @@
     }
 
     &:hover {
-      background-color: #f0f0f0;
+      background-color: var(--bg-hover);
     }
   }
 }

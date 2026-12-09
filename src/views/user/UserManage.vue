@@ -1,67 +1,46 @@
 <template>
-  <div class="m-user-manage">
-    <div class="m-search">
-      <div class="query">
-        <a-input
-          v-model:value="queryState.name"
-          class="w-160px mr-2"
-          allowClear
-          placeholder="请输入用户名"
-        />
-        <a-button
-          type="primary"
-          :icon="h(SearchOutlined)"
-          @click="query"
-        >
-          查 询
-        </a-button>
-      </div>
-      <div class="opr">
-        <a-button
-          type="primary"
-          class="flex-self-end"
-          @click="handleAdd"
-        >
-          <template #icon>
-            <PlusOutlined />
+  <ConsoleList class="m-user-manage" v-model="queryState.name" title="用户列表"
+    field-id="name-query" field-label="用户名" add-label="新增用户" :error="listError"
+    @query="query" @retry="fetchData" @add="handleAdd">
+    <template #default="{ tableHeight }">
+      <a-table
+        class="nuc-table"
+        :pagination="false"
+        rowKey="id"
+        :loading="loading"
+        :scroll="{ x: 1360, y: tableHeight }"
+        :dataSource="dataSource"
+        :columns="columns"
+      >
+        <template #bodyCell="{ column, index, record }">
+          <template v-if="column.dataIndex === 'index'">
+            {{ index + 1 }}
           </template>
-          新增用户
-        </a-button>
-      </div>
-    </div>
-    <!-- 数据列表 -->
-    <a-table
-      class="nuc-table"
-      :pagination="false"
-      rowKey="id"
-      :scroll="{ y: tableH }"
-      :dataSource="dataSource"
-      :columns="columns"
-    >
-      <template #bodyCell="{ column, index, record }">
-        <template v-if="column.dataIndex === 'index'">
-          {{ index + 1 }}
+          <template v-if="column.dataIndex === 'opr'">
+            <a-button type="link" size="small" @click="handleResetPwd(record.id)">重置密码</a-button>
+            <a-button type="link" size="small" @click="handleEdit(record)">编辑</a-button>
+            <a-button type="link" danger size="small" @click="handleDelete(record.id)">删除</a-button>
+          </template>
         </template>
-        <template v-if="column.dataIndex === 'opr'">
-          <a-button type="link" size="small" @click="handleResetPwd(record.id)">重置密码</a-button>
-          <a-button type="link" size="small" @click="handleEdit(record)">编辑</a-button>
-          <a-button type="link" danger size="small" @click="handleDelete(record.id)">删除</a-button>
-        </template>
-      </template>
-    </a-table>
+      </a-table>
 
-    <Pagination
-      v-model:page="page"
-      v-model:pageSize="pageSize"
-      :total="total"
-      :updateFn="fetchData"
-    />
-  </div>
+    </template>
+    <template #pagination>
+      <Pagination
+        v-model:page="page"
+        v-model:pageSize="pageSize"
+        :total="total"
+        :updateFn="fetchData"
+      />
+    </template>
+  </ConsoleList>
+  <ConfirmDialog />
 
   <a-modal
     v-model:open="open"
-    class="nuc-modal"
-    width="800px"
+    class="nuc-modal m-user-manage-dialog"
+    :closable="!saving" :mask-closable="!saving" :keyboard="!saving"
+    width="620px"
     centered
     :title="modalTitle"
     @cancel="handleCancel"
@@ -195,15 +174,17 @@
       <a-button
         type="primary"
         ghost
+        :disabled="saving"
         @click="handleCancel"
         >
-        取 消
+        取消
       </a-button>
       <a-button
         type="primary"
+        :loading="saving"
         @click="handleSave"
       >
-        确 定
+        保存
       </a-button>
     </template>
   </a-modal>
@@ -212,16 +193,18 @@
 <script setup lang="ts">
   import { h, ref, onMounted } from 'vue'
   import {
-    PlusOutlined,
-    SearchOutlined,
     ExclamationCircleOutlined,
   } from '@ant-design/icons-vue'
   import { message, Modal } from 'ant-design-vue'
-  import { useAppStore } from '@/store'
-  import { usePagination, useTableSize} from '@/hooks'
+  import { usePagination } from '@/hooks'
   import { checkPhone } from '@/utils/rules'
   import api from '@/api'
 
+  const [modal, ConfirmDialog] = Modal.useModal()
+  const saving = ref(false)
+  const loading = ref(false)
+  const listError = ref('')
+  let requestId = 0
   const queryState = ref({
     name: ''
   })
@@ -296,13 +279,14 @@
     modalTitle.value = '编辑用户'
   }
   const handleDelete = (id: string) => {
-    Modal.confirm({
+    modal.confirm({
       title: '提示',
       icon: h(ExclamationCircleOutlined),
       centered: true,
       content: '是否确定删除该用户？',
       cancelText: '取消',
-      okText: '确定',
+      okText: '删除',
+      okButtonProps: { danger: true },
       onOk: async () => {
         const payload = {
           userId: id
@@ -316,6 +300,8 @@
   }
 
   const handleSave = () => {
+    if (saving.value) return
+    saving.value = true
     formRef.value.validate().then(async () => {
       let ret: any
       if (oprType.value === 'resetPwd') {
@@ -346,7 +332,9 @@
         query()
       }
       handleCancel()
-    })
+    }).catch((error: any) => {
+      if (!error?.errorFields) message.error('保存失败，请重试')
+    }).finally(() => { saving.value = false })
   }
   const handleCancel = () => {
     open.value = false
@@ -424,10 +412,8 @@
     },
   ]
 
-  const { tableH } = useTableSize()
   const { page, pageSize, total } = usePagination()
 
-  const appStore = useAppStore()
   const query = () => {
     page.value = 1
     fetchData()
@@ -438,12 +424,23 @@
       page: page.value,
       size: pageSize.value
     }
-    const ret: any = await api.getUserList(payload)
-    console.log("🚀 ~ fetchData ~ ret:", ret)
-    if (ret.status !== 200) return message.info(ret.message)
-    dataSource.value = ret.data.records
-    appStore.setApp(ret.data.records)
-    total.value = ret.data.total
+    const current = ++requestId
+    loading.value = true
+    listError.value = ''
+    try {
+      const ret: any = await api.getUserList(payload)
+      if (current !== requestId) return
+      if (ret.status !== 200) throw new Error(ret.message)
+      dataSource.value = ret.data.records
+      total.value = ret.data.total
+    } catch (cause) {
+      if (current !== requestId) return
+      dataSource.value = []
+      total.value = 0
+      listError.value = cause instanceof Error && cause.message ? cause.message : '用户列表加载失败'
+    } finally {
+      if (current === requestId) loading.value = false
+    }
   }
 
   onMounted(() => {

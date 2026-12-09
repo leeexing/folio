@@ -1,41 +1,41 @@
+import { shallowRef, watchEffect } from 'vue'
+import { useStorage } from '@vueuse/core'
+import type { ThemeConfig } from 'ant-design-vue/es/config-provider/context'
+import { theme } from 'ant-design-vue'
 
-const THEME_DEFAULT = {
-  token: {
-    colorPrimary: '#5372ec',
-    colorError: '#F74439',
-    colorLink: '#3054DD',
-    borderRadius: 4,
-    fontSize: 16,
-    colorText: '#252631', // 以及文本
-  },
-  components: {
-    Button: {
-      paddingContentHorizontal: 12,
-    },
-  },
-}
+export const accents = {
+  cyan: '青色', blue: '蓝色', violet: '紫色', amber: '琥珀色', green: '绿色', slate: '灰蓝色'
+} as const
 
-const THEME_BLUE = {
-  token: {
-    colorPrimary: '#029EF5',
-    colorError: '#F74439',
-    borderRadius: 4,
-    fontSize: 16,
-    colorText: '#252631', // 以及文本
-  },
-  components: {
-    Button: {
-      paddingContentHorizontal: 12,
-    },
-    Tag: {
-      // colorSuccess: '#1DC76B',
-      // colorSuccessBorder: 'rgba(29, 199, 107, 0.2)',
-      // colorSuccessBg: 'rgba(29, 199, 107, 0.1)',
-    },
-  },
-}
+export const brightness = useStorage<'light' | 'dark'>('console-theme', 'light')
+export const accent = useStorage<keyof typeof accents>('console-style', 'cyan')
 
-export {
-  THEME_DEFAULT,
-  THEME_BLUE
-}
+export const consoleTheme = shallowRef<ThemeConfig>()
+
+watchEffect(() => {
+  const root = document.documentElement
+  root.dataset.theme = brightness.value === 'dark' ? 'dark' : 'light'
+  root.dataset.style = Object.prototype.hasOwnProperty.call(accents, accent.value) ? accent.value : 'cyan'
+
+  // Ant Design 的派生色计算需要实际色值。
+  const dark = brightness.value === 'dark'
+  const styles = getComputedStyle(root)
+  const token = (name: string) => styles.getPropertyValue(name).trim()
+  consoleTheme.value = {
+    algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+    token: {
+      colorPrimary: token('--accent'), colorLink: token('--accent'),
+      colorInfo: token('--accent'), colorText: token('--text-main'),
+      colorTextSecondary: token('--text-sub'), colorTextPlaceholder: token('--text-dim'),
+      colorBgBase: token('--bg-panel'), colorBgContainer: token('--bg-panel'),
+      colorBgElevated: token('--bg-panel'), colorBgLayout: token('--bg-root'),
+      colorBorder: token('--border-line-2'), colorBorderSecondary: token('--border-line'),
+      colorTextLightSolid: token('--accent-contrast'), colorPrimaryBg: token('--accent-soft'),
+      fontFamily: token('--font-ui'), fontSize: 14, controlHeight: 28, borderRadius: 4
+    },
+    components: {
+      Modal: { borderRadiusLG: 12 }, Popover: { borderRadiusLG: 8 },
+      Button: { primaryShadow: 'none', defaultShadow: 'none' }
+    }
+  }
+}, { flush: 'sync' })

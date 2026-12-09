@@ -1,26 +1,18 @@
-/** 全局 CSS 变量，这种变量不仅可以在 CSS 和 leSS 中使用，还可以导入到 JS 中使用 */
-
 :root {
-  --color-primary: #5372ec;
-  --color-warning: #FDC945;
-  --color-success: #1DC76B;
-  --color-danger: #F74439;
-  --color-title-bg: #EDF9F9;
-  --color-text-primary: #252631;
-  --color-text-secondary: #778CA2;
-  --color-text-third: #A6B6C6;
-  --color-divider-primary: #E9EAF6;
-  --color-bg: #F5F7FD;
-  --color-disabled: #A5A7B6;
-  --color-border: #D8DEE5;
-  --color-menu-bg: #E7EBF8;
-  --color-table-header-bg: #F4F7FC;
-  --color-edit-disabled: #B9C3E9;
-  --color-cancel-disabeld: #FDC7C4;
-  --table-height: '400px'
-}
-
-
-body[theme="blue"] {
-  --color-primary: #029EF5;
+  --color-primary: var(--accent);
+  --color-warning: var(--risk-3);
+  --color-success: var(--risk-1);
+  --color-danger: var(--risk-5);
+  --color-title-bg: var(--accent-soft);
+  --color-text-primary: var(--text-main);
+  --color-text-secondary: var(--text-sub);
+  --color-text-third: var(--text-dim);
+  --color-divider-primary: var(--border-line);
+  --color-bg: var(--bg-root);
+  --color-disabled: var(--text-dim);
+  --color-border: var(--border-line-2);
+  --color-menu-bg: var(--bg-panel-2);
+  --color-table-header-bg: var(--bg-panel-2);
+  --color-edit-disabled: var(--text-dim);
+  --color-cancel-disabeld: var(--text-dim);
 }

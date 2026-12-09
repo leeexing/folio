@@ -3,6 +3,11 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "pnpm": {
+    "overrides": {
+      "vite-plugin-top-level-await>@swc/core": "1.12.14"
+    }
+  },
   "scripts": {
     "dev": "vite",
     "serve": "vite --host",

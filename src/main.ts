@@ -15,7 +15,6 @@ import router from './router'
 import SvgIcon from './icons'
 import globalCompts from './components'
 import directives from './directive'
-import './assets/font/font.css'
 import './styles/index.less'
 
 // 引入 swiper 的 element bundle

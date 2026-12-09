@@ -40,6 +40,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent, ref, onMounted } from "vue";
 import * as Vue from "vue";
+import { consoleTheme } from '@/theme'
 import * as echarts from 'echarts'
 import { loadModule } from "vue3-sfc-loader"
 import api from '@/api'
@@ -65,6 +66,7 @@ const options = {
   moduleCache: {
     vue: Vue,
     echarts,
+    'console-theme': { consoleTheme },
     api
   },
   async getFile(url) {
