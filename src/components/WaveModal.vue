@@ -45,6 +45,7 @@
 
   const props = withDefaults(defineProps<{
     open: boolean
+    appearance?: 'wave' | 'glass'
     title?: string
     width?: number | string
     color?: string
@@ -75,9 +76,6 @@
     waveEnabled: true,
     actionWave: true,
     direction: 'left',
-    openDuration: 450,
-    closeDuration: 320,
-    waveDuration: 415,
     closable: true,
     maskClosable: true,
     maskTransparent: false,
@@ -163,10 +161,12 @@
         panelRef.value!.focus({ preventScroll: true })
       }
       animator ??= createWaveAnimator(panelRef.value!, surfaceRef.value!, opticsRef.value!)
-      const finished = await animator.play('open', props.openDuration, props.direction, props.waveColor || props.color)
+      const duration = props.openDuration ?? (props.appearance === 'glass' ? 230 : 450)
+      const finished = await animator.play('open', duration, props.direction, props.waveColor || props.color)
       if (finished && seq === visibilitySeq) emit('afterOpen')
     } else if (dialogRef.value?.open) {
-      const finished = await animator?.play('close', props.closeDuration, props.direction, props.waveColor || props.color)
+      const duration = props.closeDuration ?? (props.appearance === 'glass' ? 235 : 320)
+      const finished = await animator?.play('close', duration, props.direction, props.waveColor || props.color)
       if (seq !== visibilitySeq || disposed) return
       dialogRef.value.close()
       releaseScroll()
@@ -226,7 +226,7 @@
     const visibility = visibilitySeq
     const enabled = options.enabled ?? props.waveEnabled
     waving.value = true
-    animator.cancel()
+    animator.cancel({ reveal: true })
     let previous: HTMLElement | undefined
     try {
       previous = update && enabled ? snapshot() : undefined
@@ -237,7 +237,7 @@
       // 回调可能更新主题色，必须在 Vue 更新后读取默认波浪颜色。
       return await animator.play(
         update ? 'state' : 'wave',
-        options.duration ?? props.waveDuration,
+        options.duration ?? props.waveDuration ?? (props.appearance === 'glass' ? 215 : 415),
         props.direction,
         options.color || props.waveColor || props.color,
         previous
@@ -331,7 +331,7 @@
     overflow: hidden;
     border-radius: 14px;
     background: var(--wave-modal-background);
-    box-shadow: 0 22px 65px #0007, inset 0 0 0 1px color-mix(in srgb, var(--wave-modal-color) 30%, transparent);
+    box-shadow: 0 22px 65px #0007, inset 0 0 0 1px #65809b4a;
     outline: none;
   }
 

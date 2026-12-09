@@ -1,6 +1,8 @@
 # WaveModal
 
-`src/components/WaveModal.vue` 是 Vue 3 波浪弹窗。使用原生 `dialog.showModal()` 管理模态焦点与背景交互，通过径向渐变遮罩实现打开、关闭和内容切换动画，不依赖 D3 或 Canvas。交互示例位于 `/print`。
+`src/components/WaveModal.vue` 是 Vue 3 波浪弹窗。使用原生 `dialog.showModal()` 管理模态焦点与背景交互。开关及内容切换参考 `docs/guanxian.html` 的 `#detailSlot` 详情弹窗，包含左侧柔边展开、内容复焦、关闭收回和底部状态反扫。交互示例位于 `/print`。
+
+遮罩与单层径向渐变亮带共用进度。先准备内容与初始遮罩，从首个渲染帧开始计时，避免挂载开销占用动画时长。动画被打断时，从当前半径接续关闭。
 
 ```vue
 <template>
@@ -44,7 +46,7 @@ async function toggle() {
 | `waveEnabled` | `true` | 控制 `wave()`、`transition()` 的波浪；不影响打开、关闭动画 |
 | `actionWave` | `true` | 内置确定按钮通过 `transition()` 触发 `confirm`，不自动关闭 |
 | `direction` | `'left'` | 打开、关闭波浪起点，支持 `'left'` / `'top'` |
-| `openDuration` / `closeDuration` / `waveDuration` | `450` / `320` / `415` | 动画毫秒数；关闭时保留更明显的跟随光晕 |
+| `openDuration` / `closeDuration` / `waveDuration` | `450` / `320` / `415` | 动画毫秒数，关闭相对原版 235ms 略放慢以呈现弧光跟随。`appearance="glass"` 的默认值为 `230` / `235` / `215` |
 | `closable` / `maskClosable` / `keyboard` | `true` | 显示关闭按钮 / 允许遮罩关闭 / 允许 Esc 关闭 |
 | `maskTransparent` | `false` | 开启后蒙版完全透明且不模糊背景，可清晰看到弹窗后的内容；支持动态切换 |
 | `showFooter` | `true` | 显示默认底栏；提供 `footer` 插槽时优先使用插槽 |
@@ -89,3 +91,5 @@ modal.value?.close()
 ## 验证
 
 运行 `node --test tests/wave-modal.spec.mjs`，检查遮罩动画、打断清理、后台计时兜底、减少动态效果和多弹窗滚动锁。浏览器中访问 `/print` 可交互验证配色、内容切换和按钮波浪开关。
+
+`/print` 还提供“打开表单测试弹窗”：使用 Ant Design Vue 输入框、选择器、日期时间、数字输入、单选、多选、开关和备注，支持必填校验、生成预览、继续编辑、重置及关闭后保留草稿。示例只在当前页面演示，不提交数据。该示例用 `ConfigProvider` 独立配置深色主题，并通过 `getPopupContainer` 将下拉和日期浮层挂载到所在的 `dialog`。
