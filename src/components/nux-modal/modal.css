@@ -1,0 +1,48 @@
+@import '../nux-motion/stage.css';
+
+html:has(dialog.nux-modal[open]) { overflow: hidden; }
+
+dialog.nux-modal {
+  width: min(var(--nux-width), calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  color: var(--nux-text);
+  font: 14px/1.5 system-ui, 'Microsoft YaHei', sans-serif;
+  color-scheme: dark;
+}
+.nux-modal::backdrop { background: #06101988; }
+.nux-modal--transparent::backdrop { background: transparent; }
+.nux-modal *, .nux-modal *::before, .nux-modal *::after { box-sizing: border-box; }
+.nux-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 14px;
+  background: var(--nux-bg);
+  box-shadow: 0 22px 65px #0007, inset 0 0 0 1px #65809b4a;
+  outline: none;
+}
+.nux-surface { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+.nux-optics, .nux-previous { position: absolute; inset: 0; pointer-events: none; }
+.nux-optics { z-index: 4; color: var(--nux-tone); border-radius: inherit; }
+.nux-previous { z-index: 2; overflow: hidden; }
+.nux-heading, .nux-footer { display: flex; align-items: center; gap: 10px; flex: none; }
+.nux-heading { padding: 14px 16px 0 20px; }
+.nux-title { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.nux-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 20px; }
+.nux-footer { padding: 0 20px 20px; justify-content: flex-end; }
+.nux-dismiss, .nux-footer > button {
+  border: 1px solid #ffffff25; border-radius: 7px; padding: 7px 14px;
+  font: inherit; color: inherit; background: #ffffff09; cursor: pointer;
+}
+.nux-dismiss { width: 25px; height: 25px; padding: 0; border: 0; border-radius: 50%; line-height: 1; }
+.nux-footer > .nux-primary {
+  color: var(--nux-tone); background: color-mix(in srgb, var(--nux-tone) 9%, transparent);
+  border-color: color-mix(in srgb, var(--nux-tone) 24%, transparent);
+}
+.nux-modal button:focus-visible { outline: 2px solid var(--nux-tone); outline-offset: 2px; }

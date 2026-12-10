@@ -1,5 +1,50 @@
 <template>
   <div class="m-dynamic">
+    <div class="motion-preview">
+      <label for="nux-destination">目的地</label>
+      <NuxSelect
+        id="nux-destination" v-model="destination" :options="destinations" :width="272"
+        heading="选择目的地 / ENDPOINT" label="目的地" :effect="selectEffect"
+      />
+      <label for="destination-effect">下拉动效</label>
+      <select id="destination-effect" v-model="selectEffect">
+        <optgroup v-for="[group, choices] in selectEffectGroups" :key="group" :label="group">
+          <option v-for="[id, text] in choices" :key="id" :value="id">{{ text }}</option>
+        </optgroup>
+        <option value="shuffle">随机轮播（不重复）</option>
+      </select>
+    </div>
+    <div class="motion-preview">
+      <label for="nux-effect">详情窗动效</label>
+      <select id="nux-effect" v-model="effect">
+        <optgroup v-for="[group, effects] in effectGroups" :key="group" :label="group">
+          <option v-for="[id, label] in effects" :key="id" :value="id">{{ label }}</option>
+        </optgroup>
+        <option value="shuffle">随机轮播（不重复）</option>
+      </select>
+      <a-button type="primary" @click="nuxOpen = true">预览动效</a-button>
+    </div>
+    <NuxModal
+      v-model:open="nuxOpen"
+      :effect="effect"
+      :width="372"
+      :color="interrupted ? '#ec5987' : '#7ec4fb'"
+      title="SeaMeWe-5"
+      maskTransparent
+    >
+      <span class="cable-status">{{ interrupted ? '● 线路中断' : '● 运行正常' }}</span>
+      <svg class="cable-trace" viewBox="0 0 216 88" role="img" aria-label="线路走向">
+        <polyline :points="trace.map(p => p.join(',')).join(' ')" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <circle v-for="([x, y], i) in trace" :key="x" :cx="x" :cy="y" :r="i % 2 === 0 || i === trace.length - 1 ? 1.9 : 0" fill="currentColor" />
+      </svg>
+      <div class="cable-metrics"><div><b>19,036</b>线路长度 · km</div><div><b>20</b>登陆站</div></div>
+      <div class="cable-ends">马赛 → 新加坡</div>
+      <template #footer="{ transition, waving }">
+        <button type="button" class="nux-primary cable-action" :disabled="waving" @click="transition(toggleCable)">
+          {{ interrupted ? '修复线路' : '切断线路' }}
+        </button>
+      </template>
+    </NuxModal>
     <!-- <a-button class="m-2" @click="showRemoteChild = true">加载远程组件</a-button> -->
     <a-space wrap>
       <a-button type="primary" @click="fetchData">加载远程组件</a-button>
@@ -45,9 +90,24 @@ import * as echarts from 'echarts'
 import { loadModule } from "vue3-sfc-loader"
 import api from '@/api'
 import GlassModal from '@/components/GlassModal.vue'
+import { NuxModal, effectGroups, type NuxModalEffect } from '@/components/nux-modal'
+import { NuxSelect, selectEffectGroups, type NuxSelectEffect } from '@/components/nux-select'
 import GlassDialog from "@/components/GlassDialog.vue";
 
 const detailOpen = ref(false)
+const destination = ref('SIN')
+const selectEffect = ref<NuxSelectEffect>('top')
+const destinations = [
+  { value: 'SIN', code: 'SIN', label: '新加坡', description: 'Singapore' },
+  { value: 'TYO', code: 'TYO', label: '东京', description: 'Tokyo' },
+  { value: 'BOM', code: 'BOM', label: '孟买', description: 'Mumbai' },
+  { value: 'DXB', code: 'DXB', label: '迪拜', description: 'Dubai' }
+]
+const nuxOpen = ref(false)
+const effect = ref<NuxModalEffect>('side')
+const interrupted = ref(false)
+const toggleCable = () => { interrupted.value = !interrupted.value }
+const trace = [[16,11],[23,18],[36,22],[58,29],[66,30],[67,35],[77,47],[86,60],[105,58],[122,58],[139,61],[148,66],[155,69],[172,64],[187,69],[200,76]]
 const open = ref(false)
 const off = ref(false)
 const glassDialog = ref(false)
@@ -135,6 +195,15 @@ onMounted(() => {
 </script>
 
 <style lang="less" scoped>
+.motion-preview { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.motion-preview select { padding: 6px 10px; border: 1px solid #97a5aa; border-radius: 6px; font: inherit; color: inherit; background: transparent; }
+.cable-status, .cable-trace { color: var(--nux-tone); }
+.cable-trace { display: block; width: 100%; height: 85px; margin: 12px 0; background: radial-gradient(ellipse, color-mix(in srgb, var(--nux-tone) 8%, transparent), transparent 70%); }
+.cable-metrics { display: flex; justify-content: space-between; }
+.cable-metrics, .cable-ends { font-size: 12px; color: #93a3b7; }
+.cable-metrics b { display: block; font: 20px Consolas, monospace; color: #e6eaf1; }
+.cable-ends { margin-top: 10px; }
+.cable-action { width: 100%; }
 .m-dynamic {
   position: relative;
   height: 100%;

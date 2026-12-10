@@ -37,6 +37,10 @@
 
 # 可复用界面规范
 
+- 通用 `nux-modal` 位于 `src/components/nux-modal/`，仅依赖 Vue 和原生 DOM。开合动效以 `docs/tuopu.html` 的详情窗为准（16 个预设及 shuffle），状态更新统一使用底部反扫。预览位于 `/dynamic`。组件入口、类型与使用说明均在该目录，方便以后独立打包。
+- `nux-select` 复刻同页的目的地菜单，默认 `effect="top"`（顶部光波 450/235ms）。它与 `nux-modal` 共用 `src/components/nux-motion/`；独立打包任一组件时将共享渲染模块和阶段样式一并编入，只需外部提供 Vue。
+- `nux-select` 的面板、选项和动效配色从控制台 CSS 令牌继承；独立使用时回退到宿主的 `color-scheme`，默认浅色。
+
 - `myskills/business-console-ui/SKILL.md` 提炼 csps-web 的企业业务管理台风格，供不同同事和模型按同一基线开发。技能包自包含主题令牌与可选 Element Plus 映射，默认日间青色、28px 控件、36px 表格行及页面样式隔离。采用该风格的任务可显式引用整个技能目录，用户明确要求和目标项目约束优先。
 - 项目主题令牌集中在 `src/styles/theme/console-tokens.css`，Ant Design Vue 在 `src/theme/index.ts` 读取实际色值生成组件主题。亮度和强调色分别保存在 localStorage 的 `console-theme` 和 `console-style`。管理列表复用 `ConsoleList`，表格滚动高度取实际剩余空间。760px 以下沿用导航抽屉，登录控件高度为 40px。
 - `vite-plugin-top-level-await@1.6.0` 与 SWC 1.16.2 的 AST 打印不兼容，生产构建会在渲染产物时报 `missing field type`。pnpm override 将该插件的 `@swc/core` 固定为已验证的 1.12.14。

@@ -1,0 +1,7 @@
+.nux-motion-stage, .nux-motion-screen, .nux-motion-parts { position: absolute; inset: 0; pointer-events: none; }
+.nux-motion-stage { z-index: 6; }
+.nux-motion-parts { perspective: 780px; }
+.nux-motion-piece { position: absolute; overflow: hidden; backface-visibility: hidden; will-change: transform, opacity; }
+.nux-motion-piece > :first-child { position: absolute; margin: 0; }
+.nux-motion-screen { inset: -42px; width: calc(100% + 84px); height: calc(100% + 84px); }
+

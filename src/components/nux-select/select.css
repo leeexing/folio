@@ -1,0 +1,92 @@
+@import '../nux-motion/stage.css';
+
+.nux-select {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  --nux-select-mono: Consolas, 'SFMono-Regular', monospace;
+  --nux-select-bg: var(--bg-panel, light-dark(#fff, #17202c));
+  --nux-select-text: var(--text-main, light-dark(#0f172a, #e6eaf1));
+  --nux-select-muted: var(--text-sub, light-dark(#475569, #93a0b2));
+  --nux-select-border: var(--border-line-2, light-dark(#cbd5e1, #354355));
+  --nux-select-hover: var(--bg-hover, light-dark(#eef2f7, #1c2937));
+  --nux-select-tone: var(--accent, light-dark(#0d9488, #7ec4fb));
+  --nux-select-tint: var(--accent-soft, light-dark(#e1f3f0, #1a2d3c));
+  --nux-select-ink: color-mix(in srgb, var(--nux-select-tone) 60%, var(--nux-select-text));
+  --nux-piece-border: var(--nux-select-border);
+}
+.nux-select-trigger, .nux-select-popup {
+  box-sizing: border-box;
+  font: 14px/1.5 system-ui, 'Microsoft YaHei', sans-serif;
+  color: var(--nux-select-text);
+}
+.nux-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--nux-select-border);
+  border-radius: 7px;
+  background: var(--nux-select-bg);
+  cursor: pointer;
+}
+.nux-select-trigger:hover:not(:disabled), .nux-select-trigger[aria-expanded="true"] { border-color: var(--nux-select-tone); }
+.nux-select-trigger:focus-visible { outline: 2px solid var(--nux-select-tone); outline-offset: 3px; }
+.nux-select-trigger:disabled, .nux-select-option[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.nux-select-value { display: flex; align-items: center; gap: 8px; min-width: 0; text-align: left; font-weight: 500; }
+.nux-select-code {
+  flex: none;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--nux-select-tint);
+  color: var(--nux-select-ink);
+  font: 11px var(--nux-select-mono);
+}
+.nux-select-popup {
+  position: fixed;
+  z-index: 1000;
+  inset: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  color-scheme: inherit;
+}
+.nux-select-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--nux-select-bg);
+  box-shadow: 0 12px 32px light-dark(#0f172a1a, #0007), inset 0 0 0 1px var(--nux-select-border);
+}
+.nux-select-surface {
+  box-sizing: border-box;
+  max-height: min(320px, var(--nux-select-room, 320px));
+  padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.nux-select-heading { margin: 4px 5px 9px; color: var(--nux-select-muted); font: 10px var(--nux-select-mono); letter-spacing: .12em; }
+.nux-select-option {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--nux-select-text);
+  cursor: pointer;
+}
+.nux-select-option[data-active], .nux-select-option:hover:not([aria-disabled="true"]) { background: var(--nux-select-hover); }
+.nux-select-option[aria-selected="true"] { color: var(--nux-select-ink); background: var(--nux-select-tint); font-weight: 600; }
+.nux-select-description { margin-left: auto; color: var(--nux-select-muted); font: 10px var(--nux-select-mono); }
+.nux-select-empty { padding: 9px 5px; color: var(--nux-select-muted); }
+.nux-select-optics { position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; color: var(--nux-select-tone); }
+
