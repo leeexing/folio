@@ -21,6 +21,8 @@ watchEffect(() => {
   const dark = brightness.value === 'dark'
   const styles = getComputedStyle(root)
   const token = (name: string) => styles.getPropertyValue(name).trim()
+  const controlHeight = parseFloat(token('--control-height')) || 30
+  const inputSizes = { controlHeightSM: controlHeight, controlHeightLG: controlHeight }
   consoleTheme.value = {
     algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
     token: {
@@ -31,9 +33,12 @@ watchEffect(() => {
       colorBgElevated: token('--bg-panel'), colorBgLayout: token('--bg-root'),
       colorBorder: token('--border-line-2'), colorBorderSecondary: token('--border-line'),
       colorTextLightSolid: token('--accent-contrast'), colorPrimaryBg: token('--accent-soft'),
-      fontFamily: token('--font-ui'), fontSize: 14, controlHeight: 28, borderRadius: 4
+      fontFamily: token('--font-ui'), fontSize: 14, controlHeight, borderRadius: 4
     },
     components: {
+      Input: inputSizes, Select: inputSizes,
+      InputNumber: inputSizes, DatePicker: inputSizes,
+      Pagination: { controlHeightSM: controlHeight },
       Modal: { borderRadiusLG: 12 }, Popover: { borderRadiusLG: 8 },
       Button: { primaryShadow: 'none', defaultShadow: 'none' }
     }

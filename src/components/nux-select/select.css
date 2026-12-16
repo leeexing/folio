@@ -26,7 +26,8 @@
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  padding: 11px 13px;
+  height: var(--control-height, 30px);
+  padding: 3px 13px;
   border: 1px solid var(--nux-select-border);
   border-radius: 7px;
   background: var(--nux-select-bg);

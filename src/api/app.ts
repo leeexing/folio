@@ -3,10 +3,12 @@ import http from './http'
 export default {
   // 登录
   login(data: any) {
-    return http.post('/sso/login', data)
+    return http.post('/accessToken', data)
+    // return http.post('/sso/login', data)
   },
   logout() {
-    return http.post('/sso/loginout')
+    return http.post('/loginout')
+    // return http.post('/sso/loginout')
   },
   updatePwd(data: any) {
     return http.post('/editPwd', data)

@@ -1,14 +1,14 @@
-/* 在 Element Plus 基础样式、dark/css-vars.css 和 console-tokens.css 之后导入。
-   按钮等库内固定高度仍按 SKILL.md 在页面作用域设置。 */
-:root,
-html.dark {
-  --el-color-primary: var(--accent);
-  --el-color-primary-light-3: var(--accent);
-  --el-color-primary-light-5: var(--accent);
+/* 在组件库样式与 console-tokens.css 之后导入。只映射显式启用的容器。 */
+.console-ui,
+html.console-ui {
+  --el-color-primary: var(--button-primary-bg);
+  --el-color-primary-light-3: var(--button-primary-bg);
+  --el-color-primary-light-5: var(--button-primary-bg);
   --el-color-primary-light-7: var(--border-glow);
   --el-color-primary-light-8: var(--accent-soft);
   --el-color-primary-light-9: var(--accent-soft);
-  --el-color-primary-dark-2: var(--accent);
+  --el-color-primary-dark-2: var(--button-primary-bg);
+  --el-disabled-text-color: var(--color-disabled);
   --el-bg-color: var(--bg-panel);
   --el-bg-color-page: var(--bg-root);
   --el-bg-color-overlay: var(--bg-panel);
@@ -24,29 +24,104 @@ html.dark {
   --el-fill-color: var(--bg-panel-2);
   --el-fill-color-light: var(--bg-panel-2);
   --el-fill-color-lighter: var(--bg-panel);
-  --el-fill-color-blank: var(--bg-panel-2);
+  --el-fill-color-blank: var(--bg-panel);
   --el-mask-color: rgba(2, 6, 12, 0.6);
   --el-component-size: var(--control-height);
-  --el-component-size-small: var(--control-height);
   --el-font-size-base: var(--font-size-base);
   --el-font-family: var(--font-ui);
   --el-border-radius-base: var(--radius-control);
 }
 
 @supports (color: color-mix(in srgb, black, white)) {
-  :root,
-  html.dark {
-    --el-color-primary-light-3: color-mix(in srgb, var(--accent) 68%, var(--bg-panel));
-    --el-color-primary-light-5: color-mix(in srgb, var(--accent) 50%, var(--bg-panel));
-    --el-color-primary-light-7: color-mix(in srgb, var(--accent) 32%, var(--bg-panel));
-    --el-color-primary-light-8: color-mix(in srgb, var(--accent) 22%, var(--bg-panel));
-    --el-color-primary-light-9: color-mix(in srgb, var(--accent) 14%, var(--bg-panel));
-    --el-color-primary-dark-2: color-mix(in srgb, var(--accent) 82%, black);
+  .console-ui,
+  html.console-ui {
+    --el-color-primary-light-3: color-mix(in srgb, var(--button-primary-bg) 68%, var(--bg-panel));
+    --el-color-primary-light-5: color-mix(in srgb, var(--button-primary-bg) 50%, var(--bg-panel));
+    --el-color-primary-light-7: color-mix(in srgb, var(--button-primary-bg) 32%, var(--bg-panel));
+    --el-color-primary-light-8: color-mix(in srgb, var(--button-primary-bg) 22%, var(--bg-panel));
+    --el-color-primary-light-9: color-mix(in srgb, var(--button-primary-bg) 14%, var(--bg-panel));
+    --el-color-primary-dark-2: color-mix(in srgb, var(--button-primary-bg) 82%, black);
   }
 }
 
-.el-button--primary {
+/* 实心按钮使用专用前景色，文字、链接、描边和禁用态各自保留语义。 */
+.console-ui .el-button--primary:not(:where(.is-plain, .is-link, .is-text, .is-dashed)) {
   --el-button-text-color: var(--accent-contrast);
   --el-button-hover-text-color: var(--accent-contrast);
   --el-button-active-text-color: var(--accent-contrast);
+  --el-button-hover-bg-color: var(--button-primary-hover, var(--button-primary-bg));
+  --el-button-hover-border-color: var(--el-button-hover-bg-color);
+  --el-button-active-bg-color: var(--button-primary-active, var(--button-primary-bg));
+  --el-button-active-border-color: var(--el-button-active-bg-color);
+  --el-button-disabled-bg-color: var(--bg-panel-2);
+  --el-button-disabled-border-color: var(--border-line);
+  --el-button-disabled-text-color: var(--color-disabled);
+}
+
+.console-ui .el-button--primary:is(.is-link, .is-text, .is-dashed, .is-plain) {
+  --el-button-text-color: var(--color-link);
+  --el-button-hover-link-text-color: var(--color-link);
+  --el-button-active-color: var(--color-link);
+  --el-button-disabled-text-color: var(--color-disabled);
+}
+
+.console-ui .el-button--primary.is-plain {
+  --el-button-hover-text-color: var(--accent-contrast);
+  --el-button-active-text-color: var(--accent-contrast);
+  --el-button-active-bg-color: var(--button-primary-active, var(--button-primary-bg));
+}
+
+.console-ui .el-button {
+  --el-button-outline-color: var(--color-focus);
+}
+
+.console-ui .el-table {
+  --el-table-header-bg-color: var(--table-header-bg);
+  --el-table-header-text-color: var(--text-main);
+  --el-table-text-color: var(--text-main);
+  --el-table-border-color: var(--table-line);
+  --el-table-row-hover-bg-color: var(--table-hover-bg);
+  --el-table-current-row-bg-color: var(--table-selected-bg);
+}
+
+/* 紧凑高度只在指定工具栏或表单启用，不压缩多行输入、图标或行内链接。 */
+.console-ui .console-compact :is(.el-input, .el-select, .el-range-editor) {
+  --el-component-size: var(--control-height);
+  --el-input-height: var(--control-height);
+  font-size: var(--font-size-control);
+}
+
+.console-ui .console-compact .el-select__wrapper {
+  min-height: var(--control-height);
+  font-size: var(--font-size-control);
+}
+
+.console-ui .console-compact .el-range-editor :is(.el-range-input, .el-range-separator) {
+  font-size: var(--font-size-control);
+}
+
+.console-ui .console-compact .el-button:not(:where(.is-link, .is-text, .is-circle)) {
+  height: var(--control-height);
+  padding: 0 10px;
+  font-size: var(--font-size-control);
+}
+
+/* 在业务查询卡或表单容器添加此类；不改变浮层及其他场景的底色。 */
+.console-ui .console-form-controls :is(.el-input, .el-select, .el-textarea) {
+  --el-input-bg-color: transparent;
+  --el-input-disabled-bg-color: transparent;
+  --el-select-disabled-bg-color: transparent;
+}
+
+.console-ui .console-form-controls :is(
+  .el-input__wrapper,
+  .el-input__inner,
+  .el-select__wrapper,
+  .el-select__input,
+  .el-textarea__inner,
+  .el-range-editor,
+  .el-range-input
+) {
+  /* 覆盖组件库禁用状态的更高优先级背景规则，保留文字及边框状态。 */
+  background: transparent !important;
 }

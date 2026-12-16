@@ -1,6 +1,6 @@
 <template>
   <div class="m-layout">
-    <AppHeader :expanded="mobile ? drawerOpen : !collapsed" @toggle="toggleMenu" />
+    <AppHeader :expanded="mobile ? drawerOpen : !collapsed" :compact="!mobile && collapsed" @toggle="toggleMenu" />
     <div class="workspace">
       <SideMenuLocal v-if="!mobile" :collapsed="collapsed" />
       <a-drawer

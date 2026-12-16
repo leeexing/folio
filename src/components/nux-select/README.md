@@ -4,6 +4,8 @@ Vue 3.3+ 单选下拉框。默认的 `top` 动效来自 `docs/tuopu.html` 的目
 
 组件自动跟随项目的日夜主题和强调色。日间使用白底深字，夜间使用深色面板。独立使用时默认浅色，可在父容器设置 `color-scheme: dark` 启用深色配色。
 
+触发框高度跟随宿主的 `--control-height`，默认 30px；可在宿主容器覆盖该变量。
+
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'

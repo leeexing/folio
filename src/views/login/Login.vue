@@ -154,6 +154,6 @@
   h3 { margin: 0 0 18px; font-size: var(--font-size-page-title); }
   .login-field { margin-bottom: 22px; }
   .form :deep(.ant-form-item:last-child) { margin-bottom: 0; }
-  .form :deep(.ant-input-affix-wrapper), .form :deep(.ant-btn) { min-height: 40px; }
+  .form :deep(.ant-btn) { min-height: 40px; }
   .copyright { position: absolute; bottom: 16px; color: var(--text-sub); font-size: 12px; text-align: center; }
 </style>

@@ -46,8 +46,8 @@
   const open = ref(false)
   const handleSave = async () => {
 
-    const ret: any = await api.logout()
-    if (ret.status !== 200) return message.info(ret.message)
+    // const ret: any = await api.logout()
+    // if (ret.status !== 200) return message.info(ret.message)
     Auth.removeToken()
     tabsStore.clearVisitedRoutes()
     userStore.clearUserPermission()

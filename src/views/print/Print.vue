@@ -152,6 +152,7 @@
   // 参考：https://www.npmjs.com/package/web-print-pdf
   import { computed, reactive, ref } from 'vue'
   import { theme, type FormInstance } from 'ant-design-vue'
+  import { consoleTheme } from '@/theme'
   import webPrintPdf from 'web-print-pdf'
   import WaveModal, { type WaveModalInstance } from '@/components/WaveModal.vue'
 
@@ -177,7 +178,7 @@
   const formTheme = computed(() => ({
     inherit: false,
     algorithm: theme.darkAlgorithm,
-    token: { colorPrimary: formColor.value, colorText: '#e6eaf1', colorBgContainer: '#1b2738', colorBgElevated: '#1b2738' }
+    token: { controlHeight: consoleTheme.value?.token?.controlHeight, colorPrimary: formColor.value, colorText: '#e6eaf1', colorBgContainer: '#1b2738', colorBgElevated: '#1b2738' }
   }))
   const formOwners = [
     { label: '林工 · 网络运维', value: 'lin' },

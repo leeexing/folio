@@ -19,7 +19,7 @@ const useTabsStore = defineStore({
     addVisitedRoute(route: VisitedTab) {
       const target = this.visitedRoutes.find((item: VisitedTab) => item.path === route.path)
       if (target) {
-        if (route.fullPath !== target.fullPath) Object.assign(target, route)
+        Object.assign(target, route)
         return
       }
       this.visitedRoutes.push({ ...route })

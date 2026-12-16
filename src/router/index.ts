@@ -56,6 +56,7 @@ export const appRoutes: Array<RouteRecordRaw> = [
         name: 'home',
         meta: {
           title: '首页',
+          affix: true,
           panels: true,
         },
         component: () => import('@/views/home/Home.vue'),
