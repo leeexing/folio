@@ -1,6 +1,6 @@
 <img src="src/icons/svg/logo.svg" width="64" height="64" alt="叠页标志">
 
-# 叠页
+# Folio · 叠页
 
 ## 简介
 
